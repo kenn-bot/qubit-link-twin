@@ -1,0 +1,289 @@
+{
+  "readout": {
+    "fit": {
+      "fr_hz": 6999991489.824888,
+      "qi": 50807.32014458926,
+      "qc": 2497.4708258298097,
+      "ql": 2380.457694133404,
+      "kappa_hz": 2940607.391207264,
+      "notch_depth_db": 26.58531641846138,
+      "gain": 2.1170788806759493,
+      "gain_slope_db_per_ghz": -0.2737389418618147,
+      "f_ref_hz": 7000000000.0,
+      "phase0_rad": 760.2671490768286,
+      "delay_ns": 18.387292020206313,
+      "fit_rms_db": 0.048930078198573305,
+      "fit_max_db": 0.07470603475139903,
+      "converged": true,
+      "success": true,
+      "nfev": 13
+    },
+    "truth": {
+      "fr_hz": 7000000000.0,
+      "qi": 50000.0,
+      "qc": 2500.0,
+      "ql": 2380.9523809523807,
+      "kappa_hz": 2940000.0000000005,
+      "notch_depth_db": 26.444385894678387
+    },
+    "fit_error": {
+      "fr_hz": -8510.17511177063,
+      "qi_rel": 0.01614640289178526,
+      "qc_rel": -0.0010116696680760873
+    },
+    "s21_db_off_resonance": 6.663025172705483,
+    "s21_db_min": -19.94949986495842,
+    "vswr_source_max_over_band": 1.000001280939539,
+    "sample_plane": {
+      "plane": 12,
+      "after": "readout_resonator",
+      "stage": "10mK",
+      "gamma_abs": 0.003114738557116242,
+      "vswr": 1.0062489409314928,
+      "p_fwd_dbm": -108.19319850687774,
+      "p_back_dbm": -158.32476652688968
+    },
+    "p_source_dbm": -20.0,
+    "isolator": {
+      "forward_il_db": -0.3999999999999996,
+      "reverse_isolation_db": 30.0
+    },
+    "stage_table_at_f_op": [
+      {
+        "plane": 0,
+        "after": "source",
+        "stage": "source",
+        "gamma_abs": 6.404693593715449e-07,
+        "vswr": 1.000001280939539,
+        "p_fwd_dbm": -20.0,
+        "p_back_dbm": -143.87003284919513
+      },
+      {
+        "plane": 1,
+        "after": "room_coax_in",
+        "stage": "300K",
+        "gamma_abs": 7.992283798344221e-07,
+        "vswr": 1.0000015984580373,
+        "p_fwd_dbm": -20.961725393326578,
+        "p_back_dbm": -142.90830745586857
+      },
+      {
+        "plane": 2,
+        "after": "room_port_connector",
+        "stage": "300K",
+        "gamma_abs": 7.992283798344221e-07,
+        "vswr": 1.0000015984580373,
+        "p_fwd_dbm": -20.961725393326578,
+        "p_back_dbm": -142.90830745586857
+      },
+      {
+        "plane": 3,
+        "after": "att_4k_20db",
+        "stage": "4K",
+        "gamma_abs": 7.99228379834422e-05,
+        "vswr": 1.0001598584523081,
+        "p_fwd_dbm": -40.961725393326574,
+        "p_back_dbm": -122.90830745586857
+      },
+      {
+        "plane": 4,
+        "after": "coax_4k_in",
+        "stage": "4K",
+        "gamma_abs": 8.52552673920424e-05,
+        "vswr": 1.0001705250729447,
+        "p_fwd_dbm": -41.24222863304683,
+        "p_back_dbm": -122.62780421614832
+      },
+      {
+        "plane": 5,
+        "after": "att_1k_10db",
+        "stage": "1K",
+        "gamma_abs": 0.0008525526739204239,
+        "vswr": 1.0017065602803712,
+        "p_fwd_dbm": -51.24222863304683,
+        "p_back_dbm": -112.62780421614832
+      },
+      {
+        "plane": 6,
+        "after": "coax_still",
+        "stage": "1K",
+        "gamma_abs": 0.0008928061363172083,
+        "vswr": 1.001787207902817,
+        "p_fwd_dbm": -51.44258808998987,
+        "p_back_dbm": -112.42744475920526
+      },
+      {
+        "plane": 7,
+        "after": "att_100mk_20db",
+        "stage": "100mK",
+        "gamma_abs": 0.08928061363172081,
+        "vswr": 1.1960661318251926,
+        "p_fwd_dbm": -71.44258808998987,
+        "p_back_dbm": -92.42744475920527
+      },
+      {
+        "plane": 8,
+        "after": "coax_100mk",
+        "stage": "100mK",
+        "gamma_abs": 0.09263730734670217,
+        "vswr": 1.2041902496030852,
+        "p_fwd_dbm": -71.6028756555443,
+        "p_back_dbm": -92.26715719365085
+      },
+      {
+        "plane": 9,
+        "after": "att_mxc_10db",
+        "stage": "10mK",
+        "gamma_abs": 0.9263730734670217,
+        "vswr": 26.163975113156162,
+        "p_fwd_dbm": -81.6028756555443,
+        "p_back_dbm": -82.26715719365083
+      },
+      {
+        "plane": 10,
+        "after": "coax_mxc_in",
+        "stage": "10mK",
+        "gamma_abs": 0.9523739121569861,
+        "vswr": 40.99379144036438,
+        "p_fwd_dbm": -81.72309132971012,
+        "p_back_dbm": -82.14694151948501
+      },
+      {
+        "plane": 11,
+        "after": "conn_mxc_in",
+        "stage": "10mK",
+        "gamma_abs": 0.9523739121569861,
+        "vswr": 40.99379144036438,
+        "p_fwd_dbm": -81.72309132971012,
+        "p_back_dbm": -82.14694151948501
+      },
+      {
+        "plane": 12,
+        "after": "readout_resonator",
+        "stage": "10mK",
+        "gamma_abs": 0.003114738557116242,
+        "vswr": 1.0062489409314928,
+        "p_fwd_dbm": -108.19319850687774,
+        "p_back_dbm": -158.32476652688968
+      },
+      {
+        "plane": 13,
+        "after": "conn_mxc_out",
+        "stage": "10mK",
+        "gamma_abs": 0.003114738557116242,
+        "vswr": 1.0062489409314928,
+        "p_fwd_dbm": -108.19319850687774,
+        "p_back_dbm": -158.32476652688968
+      },
+      {
+        "plane": 14,
+        "after": "coax_mxc_out",
+        "stage": "10mK",
+        "gamma_abs": 0.003202161019086015,
+        "vswr": 1.0064248955883768,
+        "p_fwd_dbm": -108.31341418104356,
+        "p_back_dbm": -158.20455085272386
+      },
+      {
+        "plane": 15,
+        "after": "isolator_10mk",
+        "stage": "10mK",
+        "gamma_abs": 0.1060335169417789,
+        "vswr": 1.2372203409216032,
+        "p_fwd_dbm": -108.71341418104353,
+        "p_back_dbm": -128.20455085272386
+      },
+      {
+        "plane": 16,
+        "after": "coax_4k_out",
+        "stage": "4K",
+        "gamma_abs": 0.11310804355149195,
+        "vswr": 1.2550661165186898,
+        "p_fwd_dbm": -108.99391742076381,
+        "p_back_dbm": -127.9240476130036
+      },
+      {
+        "plane": 17,
+        "after": "hemt_4k",
+        "stage": "4K",
+        "gamma_abs": 0.08013596307781666,
+        "vswr": 1.1742343647784022,
+        "p_fwd_dbm": -68.98777447163184,
+        "p_back_dbm": -90.91122525828499
+      },
+      {
+        "plane": 18,
+        "after": "room_coax_out",
+        "stage": "300K",
+        "gamma_abs": 0.1,
+        "vswr": 1.2222222222222223,
+        "p_fwd_dbm": -69.94949986495841,
+        "p_back_dbm": -89.94949986495841
+      },
+      {
+        "plane": 19,
+        "after": "room_amp",
+        "stage": "300K",
+        "gamma_abs": 0.0,
+        "vswr": 1.0,
+        "p_fwd_dbm": -39.94949986495842,
+        "p_back_dbm": -3020.0
+      }
+    ],
+    "figure": "outputs\\figures\\s21_resonance.png"
+  },
+  "xy": {
+    "p_source_dbm": 0.0,
+    "f_op_hz": 7000000000.0,
+    "cases": {
+      "nominal": {
+        "vswr_at_f_op": 1.0000013449965017,
+        "vswr_max_over_band": 1.0000013632140121,
+        "s11_db_at_f_op": -123.44618265942023,
+        "p_fwd_qubit_plane_dbm": -59.566057540903,
+        "p_back_at_source_dbm": -123.44618265942023,
+        "p_back_at_qubit_plane_dbm": -59.566057540903,
+        "path_loss_source_to_qubit_db": 59.566057540903
+      },
+      "room connector VSWR 2.2": {
+        "vswr_at_f_op": 1.8592236063277408,
+        "vswr_max_over_band": 1.8685164356889108,
+        "s11_db_at_f_op": -10.442838409281531,
+        "p_fwd_qubit_plane_dbm": -60.22423250933797,
+        "p_back_at_source_dbm": -10.442838409281531,
+        "p_back_at_qubit_plane_dbm": -60.22423250933797,
+        "path_loss_source_to_qubit_db": 60.22423250933797
+      },
+      "room adapter 0.5 pF shunt": {
+        "vswr_at_f_op": 2.2577027436699133,
+        "vswr_max_over_band": 2.331798181053642,
+        "s11_db_at_f_op": -8.266668905731274,
+        "p_fwd_qubit_plane_dbm": -60.71302007662128,
+        "p_back_at_source_dbm": -8.266668905731274,
+        "p_back_at_qubit_plane_dbm": -60.71302007662128,
+        "path_loss_source_to_qubit_db": 60.71302007662128
+      },
+      "4 nH bond wire (10 mK)": {
+        "vswr_at_f_op": 1.0000013449965017,
+        "vswr_max_over_band": 1.0000013632140121,
+        "s11_db_at_f_op": -123.4461826594202,
+        "p_fwd_qubit_plane_dbm": -51.49786786376653,
+        "p_back_at_source_dbm": -123.4461826594202,
+        "p_back_at_qubit_plane_dbm": -51.49786786376653,
+        "path_loss_source_to_qubit_db": 51.49786786376653
+      }
+    }
+  },
+  "figures": {
+    "s21": "outputs\\figures\\s21_resonance.png",
+    "vswr": "outputs\\figures\\vswr_mismatch.png",
+    "s11_xy": "outputs\\figures\\s11_xy.png",
+    "stage_profile": "outputs\\figures\\stage_power_profile.png"
+  },
+  "limits": {
+    "vswr_source_max": 1.5,
+    "p_forward_sample_max_dbm": -45.0,
+    "p_reflected_sample_max_dbm": -55.0,
+    "comment": "阈值依据见 docs/安全阈值依据.md；均为工程政策值，可按器件规格改"
+  }
+}

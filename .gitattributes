@@ -1,0 +1,10 @@
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.bat text eol=crlf
+*.md text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.png binary
+# 报告与其 sha256 校验文件必须逐字节保留（校验和是按磁盘字节算的），不做换行转换
+outputs/reports/** -text

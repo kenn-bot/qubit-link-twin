@@ -1,0 +1,17 @@
+{"dir": "Q", "msg": "*IDN?", "resp": "QLTWIN,MOCK-VNA-1,00000001,0.1.0"}
+{"dir": "W", "msg": "SOUR:FREQ 7.000000e+09"}
+{"dir": "Q", "msg": "SYST:ERR?", "resp": "0,\"No error\""}
+{"dir": "W", "msg": "SOUR:POW -30.000"}
+{"dir": "Q", "msg": "SYST:ERR?", "resp": "0,\"No error\""}
+{"dir": "W", "msg": "OUTP ON"}
+{"dir": "Q", "msg": "SYST:ERR?", "resp": "0,\"No error\""}
+{"dir": "Q", "msg": "CALC:MEAS:DATA? VSWR", "resp": "1.72985"}
+{"dir": "Q", "msg": "CALC:MEAS:DATA? S21DB", "resp": "-20.4514"}
+{"dir": "W", "msg": "OUTP:INT:TRIP"}
+{"dir": "Q", "msg": "SYST:ERR?", "resp": "0,\"No error\""}
+{"dir": "Q", "msg": "OUTP:INT:STAT?", "resp": "TRIPPED"}
+{"dir": "Q", "msg": "OUTP?", "resp": "0"}
+{"dir": "Q", "msg": "SOUR:POW?", "resp": "-60.000"}
+{"dir": "W", "msg": "SOUR:POW -29.000"}
+{"dir": "Q", "msg": "SYST:ERR?", "resp": "-222,\"Interlock latched: power change refused\""}
+{"dir": "Q", "msg": "OUTP:INT:STAT?", "resp": "TRIPPED"}

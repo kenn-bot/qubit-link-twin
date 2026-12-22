@@ -1,0 +1,145 @@
+{
+  "inputs": {
+    "f01_ghz": 4.8,
+    "alpha_ghz": -0.3,
+    "nlevel": 4,
+    "t1_us": 60.0,
+    "t2star_us": 1.2,
+    "rabi_drive_mhz": 16.0,
+    "ramsey_detuning_mhz": 3.0
+  },
+  "figures": {
+    "rabi": "outputs\\figures\\rabi_fit.png",
+    "rabi_chevron": "outputs\\figures\\rabi_chevron.png",
+    "ramsey": "outputs\\figures\\ramsey_fit.png",
+    "t1": "outputs\\figures\\t1_decay.png",
+    "qiskit_ramsey": "outputs\\figures\\qiskit_ramsey_fit.png",
+    "readout_iq": "outputs\\figures\\readout_iq.png",
+    "readout_fidelity": "outputs\\figures\\readout_fidelity.png"
+  },
+  "rabi": {
+    "fit": {
+      "freq_mhz": 15.994305951174951,
+      "tau_ns": 8609007.08360292,
+      "amplitude": 0.5003575978870296,
+      "offset": 0.5003578247268058,
+      "phase_rad": -3.1415889085346906,
+      "rms": 3.689342215327311e-05,
+      "r2": 0.999999988869999,
+      "fft_guess_mhz": 13.114754098360656,
+      "nfev": 38
+    },
+    "t_pi_ns": 31.261125148307528,
+    "truth_mhz": 16.0,
+    "freq_error_khz": -5.694048825048981,
+    "max_leakage_to_level2": 0.001492103803781629
+  },
+  "rabi_chevron": {
+    "detuning_range_mhz": [
+      -50.0,
+      50.0
+    ],
+    "shape": [
+      51,
+      61
+    ]
+  },
+  "ramsey": {
+    "fit": {
+      "freq_mhz": 3.000001727294129,
+      "tau_ns": 1199.9637688900796,
+      "amplitude": 0.500001829444908,
+      "offset": 0.4999999510313897,
+      "phase_rad": 4.355209657429685e-06,
+      "rms": 9.231174898988548e-07,
+      "r2": 0.9999999999723301,
+      "fft_guess_mhz": 3.1604938271604937,
+      "nfev": 18
+    },
+    "truth_detuning_mhz": 3.0,
+    "detuning_error_khz": 0.001727294129061363,
+    "t2star_fit_us": 1.1999637688900795,
+    "t2star_input_us": 1.2
+  },
+  "t1": {
+    "fit": {
+      "t1_us": 60.000111778842104,
+      "amplitude": 0.9999987235027636,
+      "offset": 6.092026342744348e-07,
+      "rms": 3.3026901701629394e-07,
+      "r2": 0.9999999999984371,
+      "nfev": 13
+    },
+    "truth_us": 60.0,
+    "t1_error_us": 0.00011177884210411548
+  },
+  "qiskit_ramsey": {
+    "fit": {
+      "freq_mhz": 2.9999220432048825,
+      "tau_ns": 706653.4657871707,
+      "amplitude": 0.5009163140886156,
+      "offset": 0.5060134167883596,
+      "phase_rad": 3.1418931491978292,
+      "rms": 0.004327380993738804,
+      "r2": 0.9998537951852793,
+      "fft_guess_mhz": 3.1219512195121952,
+      "nfev": 16
+    },
+    "truth_detuning_mhz": 3.0,
+    "detuning_error_khz": -0.07795679511746201,
+    "shots": 4096
+  },
+  "readout": {
+    "chi_mhz": -0.5454545454545456,
+    "kappa_mhz": 2.94,
+    "chi_over_kappa": -0.18552875695732846,
+    "nbar_demo": 8.0,
+    "separation": 1.9679110113049754,
+    "fidelity_demo": 0.9183,
+    "alpha_g": [
+      -0.9839555056524877,
+      -2.651760087733453
+    ],
+    "alpha_e": [
+      0.9839555056524877,
+      -2.651760087733453
+    ],
+    "curve": [
+      {
+        "nbar": 0.5,
+        "separation": 0.4919777528261674,
+        "fidelity": 0.6369
+      },
+      {
+        "nbar": 1.0,
+        "separation": 0.6957616104297932,
+        "fidelity": 0.68935
+      },
+      {
+        "nbar": 2.0,
+        "separation": 0.983955505642228,
+        "fidelity": 0.759725
+      },
+      {
+        "nbar": 4.0,
+        "separation": 1.3915232208644226,
+        "fidelity": 0.838175
+      },
+      {
+        "nbar": 8.0,
+        "separation": 1.9679110113049754,
+        "fidelity": 0.918175
+      },
+      {
+        "nbar": 12.0,
+        "separation": 2.410188918450794,
+        "fidelity": 0.9565250000000001
+      },
+      {
+        "nbar": 16.0,
+        "separation": 2.783046441730865,
+        "fidelity": 0.97705
+      }
+    ]
+  }
+}

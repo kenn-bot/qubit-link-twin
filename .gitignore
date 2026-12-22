@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# 工具
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 临时输出（outputs/ 下的交付物是故意提交的，供 README 引用；临时文件请放 outputs/tmp/）
+outputs/tmp/
+# 可视化操作台（qltwin ui）的运行时产物：每次点一次就重新生成，不入库
+outputs/ui/
+*.log

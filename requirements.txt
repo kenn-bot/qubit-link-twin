@@ -1,0 +1,15 @@
+# 运行核心功能（link / qubit / workflow）
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+scikit-rf>=1.0
+qutip>=5.0
+qiskit>=1.0
+qiskit-aer>=0.14
+# 可视化操作台（qltwin ui）：把 Markdown 报告渲染成 HTML
+markdown>=3.5
+# 真机后端（可选；没有也能跑 mock 与回放）
+# pyvisa>=1.14
+# pyvisa-py>=0.7
+# 测试
+pytest>=8

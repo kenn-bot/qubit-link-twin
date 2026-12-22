@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "project": "qubit-link-twin",
+    "config_version": "0.1.0",
+    "seed": 20261220
+  },
+  "sweep": {
+    "start_hz": 6.6e9,
+    "stop_hz": 7.4e9,
+    "points": 801
+  },
+  "resonator": {
+    "fr_hz": 7.0e9,
+    "qi": 50000.0,
+    "qc": 2500.0,
+    "comment": "hanger 读出腔：Qi 内损耗品质因数，Qc 耦合品质因数，g = Qi/Qc 为过耦合比"
+  },
+  "chains": {
+    "cable_defaults": {
+      "loss_sqrt_db_per_m_per_sqrtghz": 0.25,
+      "loss_linear_db_per_m_per_ghz": 0.02,
+      "eps_eff": 2.05,
+      "z0": 50.0
+    },
+    "readout": {
+      "input": [
+        {"kind": "cable", "name": "room_coax_in", "stage": "300K", "length_m": 1.2},
+        {"kind": "connector", "name": "room_port_connector", "stage": "300K", "vswr": 1.0},
+        {"kind": "attenuator", "name": "att_4k_20db", "stage": "4K", "attenuation_db": 20.0},
+        {"kind": "cable", "name": "coax_4k_in", "stage": "4K", "length_m": 0.35},
+        {"kind": "attenuator", "name": "att_1k_10db", "stage": "1K", "attenuation_db": 10.0},
+        {"kind": "cable", "name": "coax_still", "stage": "1K", "length_m": 0.25},
+        {"kind": "attenuator", "name": "att_100mk_20db", "stage": "100mK", "attenuation_db": 20.0},
+        {"kind": "cable", "name": "coax_100mk", "stage": "100mK", "length_m": 0.2},
+        {"kind": "attenuator", "name": "att_mxc_10db", "stage": "10mK", "attenuation_db": 10.0},
+        {"kind": "cable", "name": "coax_mxc_in", "stage": "10mK", "length_m": 0.15},
+        {"kind": "connector", "name": "conn_mxc_in", "stage": "10mK", "vswr": 1.0}
+      ],
+      "sample": [
+        {"kind": "resonator", "name": "readout_resonator", "stage": "10mK"}
+      ],
+      "output": [
+        {"kind": "connector", "name": "conn_mxc_out", "stage": "10mK", "vswr": 1.0},
+        {"kind": "cable", "name": "coax_mxc_out", "stage": "10mK", "length_m": 0.15},
+        {"kind": "isolator", "name": "isolator_10mk", "stage": "10mK", "insertion_loss_db": 0.4, "isolation_db": 30.0},
+        {"kind": "cable", "name": "coax_4k_out", "stage": "4K", "length_m": 0.35},
+        {"kind": "amplifier", "name": "hemt_4k", "stage": "4K", "gain_db": 40.0, "noise_figure_db": 4.0},
+        {"kind": "cable", "name": "room_coax_out", "stage": "300K", "length_m": 1.2},
+        {"kind": "amplifier", "name": "room_amp", "stage": "300K", "gain_db": 30.0, "noise_figure_db": 8.0}
+      ]
+    },
+    "xy": {
+      "input": [
+        {"kind": "cable", "name": "xy_room_coax", "stage": "300K", "length_m": 1.2},
+        {"kind": "connector", "name": "xy_room_connector", "stage": "300K", "vswr": 1.0},
+        {"kind": "attenuator", "name": "xy_att_4k_20db", "stage": "4K", "attenuation_db": 20.0},
+        {"kind": "cable", "name": "xy_coax_4k", "stage": "4K", "length_m": 0.35},
+        {"kind": "attenuator", "name": "xy_att_1k_10db", "stage": "1K", "attenuation_db": 10.0},
+        {"kind": "cable", "name": "xy_coax_still", "stage": "1K", "length_m": 0.25},
+        {"kind": "attenuator", "name": "xy_att_100mk_20db", "stage": "100mK", "attenuation_db": 20.0},
+        {"kind": "cable", "name": "xy_coax_100mk", "stage": "100mK", "length_m": 0.2},
+        {"kind": "attenuator", "name": "xy_att_mxc_10db", "stage": "10mK", "attenuation_db": 10.0},
+        {"kind": "cable", "name": "xy_coax_mxc", "stage": "10mK", "length_m": 0.15},
+        {"kind": "mismatch_inductor", "name": "xy_bondwire_1p2nh", "stage": "10mK", "inductance_nh": 1.2}
+      ],
+      "termination": [
+        {"kind": "capacitive_load", "name": "qubit_port_cap_100ff", "stage": "10mK", "capacitance_ff": 100.0}
+      ]
+    }
+  },
+  "link_demo": {
+    "operating_freq_hz": 7.0e9,
+    "source_power_dbm": -20.0,
+    "readout_power_dbm": -20.0,
+    "xy_power_dbm": -30.0
+  },
+  "qubit": {
+    "f01_ghz": 4.8,
+    "alpha_ghz": -0.3,
+    "nlevel": 4,
+    "t1_us": 60.0,
+    "t2star_us": 1.2,
+    "temperature_mk": 15.0,
+    "rabi": {"drive_mhz": 16.0, "t_max_ns": 150.0, "points": 61},
+    "ramsey": {"detuning_mhz": 3.0, "t_pi2_ns": 15.625, "t_max_ns": 2500.0, "points": 81},
+    "t1": {"t_max_us": 200.0, "points": 61},
+    "qiskit_ramsey": {"detuning_mhz": 3.0, "t_max_ns": 2500.0, "points": 41, "shots": 4096},
+    "readout": {
+      "g_mhz": 100.0,
+      "kappa_mhz": 2.94,
+      "nbar_list": [0.5, 1.0, 2.0, 4.0, 8.0, 12.0, 16.0],
+      "nbar_demo": 8.0,
+      "mc_samples": 20000
+    }
+  },
+  "scenarios": {
+    "nominal": {
+      "description": "健康链路：谐振腔在 7.000 GHz，连接器正常",
+      "overrides": {}
+    },
+    "detuned": {
+      "description": "谐振腔失谐 +12 MHz（读出腔频偏，目标工作频率仍是 7.000 GHz）",
+      "overrides": {"resonator": {"fr_hz": 7.012e9}}
+    },
+    "connector_fault": {
+      "description": "源端口连接器劣化：VSWR 2.0（松动/压伤）",
+      "overrides": {"readout": {"input.1": {"vswr": 2.0}}}
+    }
+  },
+  "limits": {
+    "vswr_source_max": 1.5,
+    "p_forward_sample_max_dbm": -45.0,
+    "p_reflected_sample_max_dbm": -55.0,
+    "comment": "阈值依据见 docs/安全阈值依据.md；均为工程政策值，可按器件规格改"
+  },
+  "resonance_spec": {
+    "target_fr_hz": 7.0e9,
+    "fr_tolerance_hz": 1.0e6,
+    "min_notch_depth_db": 10.0,
+    "qi_min": 10000.0,
+    "fit_rms_max_db": 0.5
+  },
+  "ramp": {
+    "start_dbm": -30.0,
+    "stop_dbm": 18.0,
+    "step_db": 1.0
+  },
+  "interlock": {
+    "min_power_dbm": -60.0
+  }
+}

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QLTwin 操作台 · 量子测控链路数字孪生</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5-7 4 14 2.5-7H22"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">QLTwin</div>
+        <div class="brand-sub">量子测控链路数字孪生</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav" aria-label="主导航">
+      <a href="#overview" data-page="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>总览</a>
+      <a href="#link" data-page="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5-7 4 14 2.5-7H22"/></svg>链路仿真</a>
+      <a href="#qubit" data-page="qubit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(-30 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(30 12 12)"/></svg>比特仿真</a>
+      <a href="#lab" data-page="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2" fill="#0c1626"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2" fill="#0c1626"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="8" cy="18" r="2.2" fill="#0c1626"/></svg>闭环测试台</a>
+      <a href="#audit" data-page="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 7.8-7 9-4-1.2-7-4.4-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>审计日志</a>
+      <a href="#report" data-page="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg>测试报告</a>
+    </nav>
+    <div class="side-foot">
+      <div class="pill-offline">离线仿真 · 未接真机</div>
+      <div class="tiny">种子 <span id="seed-val">—</span> · v<span id="ver-val">—</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">总览</h1>
+        <p id="page-sub" class="sub"></p>
+      </div>
+      <span class="chip">仅监听本机 · 同一套 qltwin 引擎</span>
+    </header>
+
+    <!-- ================= 总览 ================= -->
+    <section class="page" id="page-overview">
+      <div class="card hero">
+        <div>
+          <h2>把超导量子比特的微波测控链路，先在电脑里跑一遍</h2>
+          <p>链路级仿真（scikit-rf）→ 单比特表征（QuTiP / Qiskit）→ 类 SCPI 仪器闭环：自检 · 扫频 · 拟合 · 判定 · 爬坡 · 联锁 · 报告。界面只调用与命令行相同的引擎，所有数字均为离线仿真。</p>
+        </div>
+        <div class="chain-mini" aria-hidden="true">
+          <div class="node"><b>室温仪器</b>VNA · AWG</div>
+          <span class="arr">→</span>
+          <div class="node cold"><b>下行链路</b>线缆 + 衰减器</div>
+          <span class="arr">→</span>
+          <div class="node hot"><b>10 mK 芯片</b>比特 + 读出腔</div>
+          <span class="arr">→</span>
+          <div class="node cold"><b>回读链路</b>隔离器 + 放大器</div>
+          <span class="arr">→</span>
+          <div class="node"><b>回到仪器</b>读出 S21</div>
+        </div>
+      </div>
+      <div class="kpi-row" id="ov-cards"></div>
+      <div class="card">
+        <div class="card-head"><h3>三个闭环剧本</h3><span class="hint">每个场景取最近一次运行</span></div>
+        <div class="grid-3" id="ov-scenarios"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>最近运行</h3><button class="btn btn-ghost btn-sm" id="ov-refresh">刷新</button></div>
+        <div class="table-wrap"><table id="ov-runs"></table></div>
+      </div>
+    </section>
+
+    <!-- ================= 链路仿真 ================= -->
+    <section class="page" id="page-link" hidden>
+      <div class="split">
+        <div class="card">
+          <div class="card-head"><h3>参数</h3><span class="hint">改完点“重新仿真”</span></div>
+          <div class="field">
+            <div class="field-top"><label for="lk-fr">读出腔中心频率 fr</label><span class="val"><output id="lk-fr-out">7.000</output> GHz</span></div>
+            <input type="range" id="lk-fr" data-out="lk-fr-out" data-digits="3" min="6.9" max="7.1" step="0.001" value="7.0">
+          </div>
+          <div class="field">
+            <div class="field-top"><label for="lk-conn">室温连接器 VSWR</label><span class="val"><output id="lk-conn-out">2.20</output></span></div>
+            <input type="range" id="lk-conn" data-out="lk-conn-out" data-digits="2" min="1" max="3" step="0.05" value="2.2">
+          </div>
+          <div class="field">
+            <div class="field-top"><label for="lk-cap">室温转接并联电容</label><span class="val"><output id="lk-cap-out">0.50</output> pF</span></div>
+            <input type="range" id="lk-cap" data-out="lk-cap-out" data-digits="2" min="0.05" max="2" step="0.05" value="0.5">
+          </div>
+          <div class="field">
+            <div class="field-top"><label for="lk-bond">10 mK 键合线电感</label><span class="val"><output id="lk-bond-out">4.0</output> nH</span></div>
+            <input type="range" id="lk-bond" data-out="lk-bond-out" data-digits="1" min="0.5" max="5" step="0.1" value="4.0">
+          </div>
+          <button id="lk-run" class="btn btn-primary btn-block">重新仿真</button>
+          <div class="run-status" id="lk-status">准备中…</div>
+          <div class="note">可以试：把 fr 改到 7.012 GHz，看自动拟合还能不能找回谐振；把连接器 VSWR 拉到 2.2，看源端口反射功率从 −123 dBm 涨到约 −10 dBm；键合线失配在源端口看不见（被 60 dB 衰减链吃掉），但比特面的驻波会抬高。</div>
+        </div>
+
+        <div class="stack">
+          <div class="kpi-row" id="lk-kpis"></div>
+          <div class="card">
+            <div class="card-head"><h3>读出链 |S21| 与自动拟合</h3><span class="hint">全带 / 谐振 ±12 MHz 放大 / 残差</span></div>
+            <img id="lk-fig-s21" class="fig" alt="读出链 S21 与拟合">
+            <div class="fig-cap">整链 S21 的复模型做 7 参数拟合：谐振中心 fr、内禀 Qi、耦合 Qc、线宽 κ、陷波深度与残差。</div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>XY 链源端口 VSWR</h3></div>
+              <img id="lk-fig-vswr" class="fig" alt="XY 链 VSWR">
+              <div class="fig-cap">红线是 1.5 的联锁阈值；曲线顶到红线以上，就说明源端口看到明显失配。</div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>源端口 |S11| (dB)</h3></div>
+              <img id="lk-fig-s11" class="fig" alt="XY 链输入反射">
+              <div class="fig-cap">回波损耗：越接近 0 dB，打进去的微波越多被打回来。</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>逐平面功率剖面 @ 7 GHz</h3><span class="hint">源 0 dBm · 实线前向 / 虚线反向</span></div>
+            <img id="lk-fig-prof" class="fig" alt="逐平面功率剖面">
+            <div class="fig-cap">从源到 10 mK 比特面每个位置的功率。前三种源端口看得见的情形画在图里；键合线失配留在下方表格。</div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>失配情形对比（0 dBm 源）</h3></div>
+            <div class="table-wrap"><table id="lk-table"></table></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 比特仿真 ================= -->
+    <section class="page" id="page-qubit" hidden>
+      <div class="split">
+        <div class="card">
+          <div class="card-head"><h3>参数</h3><span class="hint">每次重算约 10 秒</span></div>
+          <div class="field">
+            <div class="field-top"><label for="qb-rabi">Rabi 驱动幅度</label><span class="val"><output id="qb-rabi-out">16.0</output> MHz</span></div>
+            <input type="range" id="qb-rabi" data-out="qb-rabi-out" data-digits="1" min="2" max="40" step="0.5" value="16">
+          </div>
+          <div class="field">
+            <div class="field-top"><label for="qb-ramsey">Ramsey 失谐</label><span class="val"><output id="qb-ramsey-out">3.00</output> MHz</span></div>
+            <input type="range" id="qb-ramsey" data-out="qb-ramsey-out" data-digits="2" min="1" max="10" step="0.25" value="3">
+          </div>
+          <div class="field">
+            <div class="field-top"><label for="qb-t1">能量弛豫 T1</label><span class="val"><output id="qb-t1-out">60</output> µs</span></div>
+            <input type="range" id="qb-t1" data-out="qb-t1-out" data-digits="0" min="30" max="150" step="5" value="60">
+          </div>
+          <div class="field">
+            <div class="field-top"><label for="qb-t2">退相干时间 T2*</label><span class="val"><output id="qb-t2-out">1.20</output> µs</span></div>
+            <input type="range" id="qb-t2" data-out="qb-t2-out" data-digits="2" min="0.2" max="3" step="0.05" value="1.2">
+          </div>
+          <div class="field">
+            <div class="field-top"><label for="qb-nbar">读出腔内平均光子数 n̄</label><span class="val"><output id="qb-nbar-out">8.0</output></span></div>
+            <input type="range" id="qb-nbar" data-out="qb-nbar-out" data-digits="1" min="1" max="16" step="0.5" value="8">
+          </div>
+          <div class="field">
+            <div class="field-top"><label for="qb-g">比特–腔耦合 g/2π</label><span class="val"><output id="qb-g-out">100</output> MHz</span></div>
+            <input type="range" id="qb-g" data-out="qb-g-out" data-digits="0" min="10" max="300" step="10" value="100">
+          </div>
+          <button id="qb-run" class="btn btn-primary btn-block">重新仿真</button>
+          <div class="run-status" id="qb-status">准备中…</div>
+          <div class="note">参数范围已按物理约束限好（T1 30–150 µs、T2* 0.2–3 µs、n̄ 1–16）。Rabi 驱动幅度偏离 12–24 MHz 时，脉宽窗会自动放宽到约 2.5 个振荡周期，保证拟合可靠。试试：把 T1 调小，看 Ramsey 包络是否衰减得更快；把 g/2π 调小，看读出保真度掉下去。</div>
+        </div>
+
+        <div class="stack">
+          <div class="banner warn hidden" id="qb-notes"></div>
+          <div class="loading-box" id="qb-loading" hidden><span class="spinner"></span><span id="qb-loading-text">正在计算…</span></div>
+          <div class="kpi-row" id="qb-kpis"></div>
+          <div class="card">
+            <div class="card-head"><h3>Rabi 振荡与阻尼余弦拟合</h3></div>
+            <img id="qb-fig-rabi" class="fig" alt="Rabi 拟合">
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>Rabi chevron（失谐 × 脉宽）</h3></div>
+              <img id="qb-fig-chev" class="fig" alt="Rabi chevron">
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Ramsey 条纹（QuTiP，含 T1 + 纯退相位）</h3></div>
+              <img id="qb-fig-ramsey" class="fig" alt="Ramsey 拟合">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>T1 指数衰减</h3></div>
+              <img id="qb-fig-t1" class="fig" alt="T1 拟合">
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Ramsey（Qiskit 电路 + 散粒噪声）</h3></div>
+              <img id="qb-fig-qk" class="fig" alt="Qiskit Ramsey">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>色散读出 IQ 平面</h3></div>
+              <img id="qb-fig-iq" class="fig" alt="读出 IQ">
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>单次读出保真度 vs n̄</h3></div>
+              <img id="qb-fig-fid" class="fig" alt="读出保真度">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 闭环测试台 ================= -->
+    <section class="page" id="page-lab" hidden>
+      <div class="lab-grid">
+        <div class="stack">
+          <div class="card">
+            <div class="card-head"><h3>测试场景</h3></div>
+            <div class="seg" id="lab-preset">
+              <button data-preset="nominal" class="on">正常链路</button>
+              <button data-preset="detuned">谐振腔失谐</button>
+              <button data-preset="connector_fault">连接器劣化</button>
+              <button data-preset="custom">自定义</button>
+            </div>
+            <div class="preset-note" id="lab-preset-note">—</div>
+            <div id="lab-custom" hidden>
+              <div class="field">
+                <div class="field-top"><label for="lb-detune">读出腔失谐量</label><span class="val"><output id="lb-detune-out">0.0</output> MHz</span></div>
+                <input type="range" id="lb-detune" data-out="lb-detune-out" data-digits="1" min="-30" max="30" step="0.5" value="0">
+              </div>
+              <div class="field">
+                <div class="field-top"><label for="lb-conn">源端口连接器 VSWR</label><span class="val"><output id="lb-conn-out">1.00</output></span></div>
+                <input type="range" id="lb-conn" data-out="lb-conn-out" data-digits="2" min="1" max="3" step="0.05" value="1">
+              </div>
+            </div>
+            <details class="adv">
+              <summary>高级：三条红线与功率爬坡</summary>
+              <div class="num-grid">
+                <div class="num-field"><label for="lb-lim-vswr">VSWR 上限</label><input class="num-in" id="lb-lim-vswr" type="number" step="0.01" min="1.05" max="3"></div>
+                <div class="num-field"><label for="lb-lim-fwd">前向红线 (dBm)</label><input class="num-in" id="lb-lim-fwd" type="number" step="1" min="-60" max="-30"></div>
+                <div class="num-field"><label for="lb-lim-ref">反射红线 (dBm)</label><input class="num-in" id="lb-lim-ref" type="number" step="1" min="-70" max="-40"></div>
+                <div class="num-field"><label for="lb-ramp-start">爬坡起始 (dBm)</label><input class="num-in" id="lb-ramp-start" type="number" step="1" min="-45" max="-5"></div>
+                <div class="num-field"><label for="lb-ramp-stop">爬坡终止 (dBm)</label><input class="num-in" id="lb-ramp-stop" type="number" step="1" min="0" max="30"></div>
+                <div class="num-field"><label for="lb-ramp-step">爬坡步长 (dB)</label><input class="num-in" id="lb-ramp-step" type="number" step="0.5" min="0.5" max="5"></div>
+              </div>
+            </details>
+            <button id="lab-run" class="btn btn-primary btn-block btn-lg">开始闭环测试</button>
+            <div class="run-status" id="lab-status">选好场景后点击开始。全程离线 mock 仪器，约 1 秒跑完；每一步都写进审计日志。</div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>事件流 · 审计日志（实时）</h3><span class="hint" id="lab-ev-count">0 条</span></div>
+            <div class="events" id="lab-events"><div class="ev-empty">等待开始…</div></div>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <div class="card-head"><h3 id="lab-progress-title">测试进行中</h3><span class="hint" id="lab-elapsed"></span></div>
+            <div class="stages" id="lab-stages"></div>
+            <div class="banner hidden" id="lab-banner"></div>
+            <div class="verdict hidden" id="lab-verdict"></div>
+            <div class="chart-box">
+              <div class="tiny-label">样品面功率 vs 源功率（实时 · 来自审计 limit_check；虚线是两条功率红线）</div>
+              <svg id="lab-chart" viewBox="0 0 560 240" role="img" aria-label="样品面前向与反射功率随源功率变化"></svg>
+            </div>
+          </div>
+          <div class="card" id="lab-detail-card" hidden>
+            <div class="card-head"><h3>判定 · 联锁 · 诊断</h3><span class="hint" id="lab-detail-hint"></span></div>
+            <div class="section-label">合格判定</div>
+            <div class="table-wrap" id="lab-judge"></div>
+            <div class="section-label">联锁动作与回读</div>
+            <div id="lab-interlock"></div>
+            <div class="section-label">诊断</div>
+            <ol class="diag" id="lab-diag"></ol>
+          </div>
+          <div class="card" id="lab-fig-card" hidden>
+            <div class="card-head"><h3>图</h3><span class="hint">由本次运行数据生成（与命令行同一套绘图函数）</span></div>
+            <div class="fig-stack">
+              <div id="lab-fig-s21-box"><div class="tiny-label">扫频 S21 与拟合</div><img id="lab-fig-s21" class="fig" alt="S21 拟合"></div>
+              <div id="lab-fig-ramp-box"><div class="tiny-label">功率爬坡与联锁</div><img id="lab-fig-ramp" class="fig" alt="功率爬坡"></div>
+            </div>
+            <div class="fig-actions">
+              <button class="btn btn-sm" id="lab-open-report">查看完整报告 →</button>
+              <button class="btn btn-sm" id="lab-open-audit">查看审计日志 →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 审计日志 ================= -->
+    <section class="page" id="page-audit" hidden>
+      <div class="card">
+        <div class="audit-bar">
+          <select id="au-select" aria-label="选择审计日志"></select>
+          <button id="au-verify" class="btn btn-sm">重新校验</button>
+          <button id="au-tamper" class="btn btn-sm btn-danger-ghost">篡改演示：改一条再校验</button>
+          <span id="au-badge" class="badge"></span>
+        </div>
+        <div class="banner hidden" id="au-tamper-result"></div>
+        <div class="hint" id="au-meta"></div>
+        <div class="table-wrap"><table id="au-table"></table></div>
+      </div>
+    </section>
+
+    <!-- ================= 测试报告 ================= -->
+    <section class="page" id="page-report" hidden>
+      <div class="card">
+        <div class="report-bar">
+          <select id="rp-select" aria-label="选择报告"></select>
+          <button id="rp-reload" class="btn btn-sm">刷新</button>
+          <span class="hint" id="rp-hint"></span>
+        </div>
+      </div>
+      <article class="card md" id="rp-body"><p class="empty">加载中…</p></article>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

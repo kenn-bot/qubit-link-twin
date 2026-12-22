@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qubit-link-twin"
+version = "0.1.0"
+description = "Digital twin of a superconducting-qubit readout/control link and automated characterization prototype"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+    "scikit-rf>=1.0",
+    "qutip>=5.0",
+    "qiskit>=1.0",
+    "qiskit-aer>=0.14",
+    "markdown>=3.5",
+]
+
+[project.optional-dependencies]
+visa = ["pyvisa>=1.14"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+qltwin = "qltwin.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+qltwin = ["*.json", "web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

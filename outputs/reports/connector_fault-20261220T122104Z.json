@@ -1,0 +1,110 @@
+{
+  "scenario": "connector_fault",
+  "description": "源端口连接器劣化：VSWR 2.0（松动/压伤）",
+  "run_id": "connector_fault-20261220T122104Z",
+  "started_at": "2026-12-20T12:21:04.283+00:00",
+  "finished_at": "2026-12-20T12:21:04.305+00:00",
+  "instrument_idn": "QLTWIN,MOCK-VNA-1,00000001,0.1.0",
+  "f_op_hz": 7000000000.0,
+  "limits": {
+    "vswr_source_max": 1.5,
+    "p_forward_sample_max_dbm": -45.0,
+    "p_reflected_sample_max_dbm": -55.0
+  },
+  "sweep_executed": false,
+  "fit": null,
+  "judgements": [],
+  "overall_pass": false,
+  "diagnosis": [
+    "安全自检未通过：源端口 VSWR 超限说明射频端口/线缆存在明显失配（连接器松动、压伤、线缆折弯或接错口）。",
+    "已按联锁策略停止：未执行扫频，未进入功率爬坡，输出已关闭并锁存。",
+    "处理：断电检查室温端连接器与线缆，用万用表/时域反射确认后，重新上电自检。"
+  ],
+  "self_check": {
+    "ok": false,
+    "readings": {
+      "freq_hz": 7000000000.0,
+      "p_source_dbm": -30.0,
+      "vswr_source": 1.72985,
+      "s21_meas_db": -20.4514,
+      "p_forward_sample_dbm": -91.72309132971012,
+      "p_reflected_sample_dbm": -92.14687731110888,
+      "gamma_abs_est": 0.9523809523809523,
+      "model_residual_db": 5.992985894678377
+    },
+    "rules": [
+      {
+        "rule": "VSWR_SOURCE",
+        "ok": false,
+        "value": 1.72985,
+        "limit": 1.5,
+        "margin": -0.2298500000000001,
+        "message": "源端口 VSWR 超限（连接器/线缆故障）"
+      },
+      {
+        "rule": "P_FORWARD_SAMPLE",
+        "ok": true,
+        "value": -91.72309132971012,
+        "limit": -45.0,
+        "margin": 46.723091329710115,
+        "message": "样品面前向功率合格"
+      },
+      {
+        "rule": "P_REFLECTED_SAMPLE",
+        "ok": true,
+        "value": -92.14687731110888,
+        "limit": -55.0,
+        "margin": 37.14687731110888,
+        "message": "样品面反射功率合格"
+      }
+    ],
+    "p_source_dbm": -30.0
+  },
+  "ramp_steps": [],
+  "trip": {
+    "stage": "self_check",
+    "reason": "VSWR_SOURCE: 1.73 > 1.5",
+    "violations": [
+      {
+        "rule": "VSWR_SOURCE",
+        "ok": false,
+        "value": 1.72985,
+        "limit": 1.5,
+        "margin": -0.2298500000000001,
+        "message": "源端口 VSWR 超限（连接器/线缆故障）"
+      }
+    ],
+    "readings": {
+      "freq_hz": 7000000000.0,
+      "p_source_dbm": -30.0,
+      "vswr_source": 1.72985,
+      "s21_meas_db": -20.4514,
+      "p_forward_sample_dbm": -91.72309132971012,
+      "p_reflected_sample_dbm": -92.14687731110888,
+      "gamma_abs_est": 0.9523809523809523,
+      "model_residual_db": 5.992985894678377
+    },
+    "instrument_status": "TRIPPED",
+    "output_on": false,
+    "power_dbm": -60.0,
+    "refusal": {
+      "attempted_power_dbm": -29.0,
+      "error": "[-222] Interlock latched: power change refused",
+      "error_type": "InterlockActive"
+    },
+    "state": "TRIPPED"
+  },
+  "trip_step_index": null,
+  "audit_path": "outputs\\audit\\connector_fault-20261220T122104Z.jsonl",
+  "audit_verify": {
+    "ok": true,
+    "n": 9,
+    "first_bad_seq": null,
+    "reason": "ok",
+    "last_hash": "fafb10df02e42f36ebbdc94e25c3aecbca0bc5f3aca473c9db4a2a2f3905fbd6"
+  },
+  "figures": {},
+  "report_path": "outputs\\reports\\connector_fault-20261220T122104Z.md",
+  "scpi_trace": "outputs\\traces\\connector_fault-20261220T122104Z.scpi.jsonl",
+  "scpi_commands": 17
+}

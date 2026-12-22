@@ -1,0 +1,640 @@
+{
+  "scenario": "nominal",
+  "description": "健康链路：谐振腔在 7.000 GHz，连接器正常",
+  "run_id": "nominal-20261220T122103Z",
+  "started_at": "2026-12-20T12:21:03.286+00:00",
+  "finished_at": "2026-12-20T12:21:03.330+00:00",
+  "instrument_idn": "QLTWIN,MOCK-VNA-1,00000001,0.1.0",
+  "f_op_hz": 7000000000.0,
+  "limits": {
+    "vswr_source_max": 1.5,
+    "p_forward_sample_max_dbm": -45.0,
+    "p_reflected_sample_max_dbm": -55.0
+  },
+  "sweep_executed": true,
+  "fit": {
+    "fr_hz": 6999992123.41731,
+    "qi": 51833.88306790138,
+    "qc": 2498.5161994501373,
+    "ql": 2383.620054919558,
+    "kappa_hz": 2936706.338315124,
+    "notch_depth_db": 26.747534277978954,
+    "gain": 2.1167804540186004,
+    "gain_slope_db_per_ghz": -0.27207473712903957,
+    "f_ref_hz": 7000000000.0,
+    "phase0_rad": 760.2616773350786,
+    "delay_ns": 18.387162768749082,
+    "fit_rms_db": 0.054377062892034284,
+    "fit_max_db": 0.1927661388953048,
+    "converged": true,
+    "success": true,
+    "nfev": 13
+  },
+  "judgements": [
+    {
+      "criterion": "谐振中心频率 fr",
+      "ok": true,
+      "value": 6999992123.41731,
+      "target": "7.000000 GHz ± 1 MHz",
+      "message": "实测 6.999992 GHz，偏差 -0.008 MHz",
+      "display": "6.999992 GHz"
+    },
+    {
+      "criterion": "陷波深度",
+      "ok": true,
+      "value": 26.747534277978954,
+      "target": "≥ 10.0 dB",
+      "message": "实测 26.75 dB（= 20log10(1+Qi/Qc)）",
+      "display": "26.75 dB"
+    },
+    {
+      "criterion": "内禀品质因数 Qi",
+      "ok": true,
+      "value": 51833.88306790138,
+      "target": "≥ 10000",
+      "message": "实测 Qi = 51834（Qc = 2499，Ql = 2384）",
+      "display": "51834"
+    },
+    {
+      "criterion": "拟合残差 RMS",
+      "ok": true,
+      "value": 0.054377062892034284,
+      "target": "≤ 0.5 dB",
+      "message": "实测 0.0544 dB（最大 0.1928 dB）",
+      "display": "0.0544 dB"
+    },
+    {
+      "criterion": "拟合收敛",
+      "ok": true,
+      "value": "是",
+      "target": "收敛",
+      "message": "nfev = 13",
+      "display": "是"
+    }
+  ],
+  "overall_pass": true,
+  "diagnosis": [
+    "各项指标合格：谐振腔在目标频点，耦合与损耗均在规格内，无需诊断。"
+  ],
+  "self_check": {
+    "ok": true,
+    "readings": {
+      "freq_hz": 7000000000.0,
+      "p_source_dbm": -30.0,
+      "vswr_source": 1.00089,
+      "s21_meas_db": -19.9399,
+      "p_forward_sample_dbm": -91.72309132971012,
+      "p_reflected_sample_dbm": -92.14687731110888,
+      "gamma_abs_est": 0.9523809523809523,
+      "model_residual_db": 6.504485894678375
+    },
+    "rules": [
+      {
+        "rule": "VSWR_SOURCE",
+        "ok": true,
+        "value": 1.00089,
+        "limit": 1.5,
+        "margin": 0.49910999999999994,
+        "message": "源端口 VSWR 合格"
+      },
+      {
+        "rule": "P_FORWARD_SAMPLE",
+        "ok": true,
+        "value": -91.72309132971012,
+        "limit": -45.0,
+        "margin": 46.723091329710115,
+        "message": "样品面前向功率合格"
+      },
+      {
+        "rule": "P_REFLECTED_SAMPLE",
+        "ok": true,
+        "value": -92.14687731110888,
+        "limit": -55.0,
+        "margin": 37.14687731110888,
+        "message": "样品面反射功率合格"
+      }
+    ],
+    "p_source_dbm": -30.0
+  },
+  "ramp_steps": [
+    {
+      "index": 0,
+      "p_source_dbm": -30.0,
+      "vswr_source": 1.00815,
+      "s21_meas_db": -19.9465,
+      "p_forward_sample_dbm": -91.72309132971012,
+      "p_reflected_sample_dbm": -92.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.2289461388953029,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 1,
+      "p_source_dbm": -29.0,
+      "vswr_source": 1.0002,
+      "s21_meas_db": -19.9254,
+      "p_forward_sample_dbm": -90.72309132971012,
+      "p_reflected_sample_dbm": -91.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.25004613889530347,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 2,
+      "p_source_dbm": -28.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9306,
+      "p_forward_sample_dbm": -89.72309132971012,
+      "p_reflected_sample_dbm": -90.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.24484613889530493,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 3,
+      "p_source_dbm": -27.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9363,
+      "p_forward_sample_dbm": -88.72309132971012,
+      "p_reflected_sample_dbm": -89.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.239146138895304,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 4,
+      "p_source_dbm": -26.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9545,
+      "p_forward_sample_dbm": -87.72309132971012,
+      "p_reflected_sample_dbm": -88.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.2209461388953038,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 5,
+      "p_source_dbm": -25.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9521,
+      "p_forward_sample_dbm": -86.72309132971012,
+      "p_reflected_sample_dbm": -87.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.22334613889530175,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 6,
+      "p_source_dbm": -24.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9573,
+      "p_forward_sample_dbm": -85.72309132971012,
+      "p_reflected_sample_dbm": -86.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.2181461388953032,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 7,
+      "p_source_dbm": -23.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9141,
+      "p_forward_sample_dbm": -84.72309132971012,
+      "p_reflected_sample_dbm": -85.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.261346138895302,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 8,
+      "p_source_dbm": -22.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9618,
+      "p_forward_sample_dbm": -83.72309132971012,
+      "p_reflected_sample_dbm": -84.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.21364613889530304,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 9,
+      "p_source_dbm": -21.0,
+      "vswr_source": 1.00278,
+      "s21_meas_db": -19.9833,
+      "p_forward_sample_dbm": -82.72309132971012,
+      "p_reflected_sample_dbm": -83.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.1921461388953034,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 10,
+      "p_source_dbm": -20.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.925,
+      "p_forward_sample_dbm": -81.72309132971012,
+      "p_reflected_sample_dbm": -82.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.25044613889530254,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 11,
+      "p_source_dbm": -19.0,
+      "vswr_source": 1.00563,
+      "s21_meas_db": -19.9619,
+      "p_forward_sample_dbm": -80.72309132971012,
+      "p_reflected_sample_dbm": -81.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.21354613889530327,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 12,
+      "p_source_dbm": -18.0,
+      "vswr_source": 1.00629,
+      "s21_meas_db": -19.945,
+      "p_forward_sample_dbm": -79.72309132971012,
+      "p_reflected_sample_dbm": -80.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.23044613889530297,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 13,
+      "p_source_dbm": -17.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9479,
+      "p_forward_sample_dbm": -78.72309132971012,
+      "p_reflected_sample_dbm": -79.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.22754613889530262,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 14,
+      "p_source_dbm": -16.0,
+      "vswr_source": 1.00911,
+      "s21_meas_db": -19.955,
+      "p_forward_sample_dbm": -77.72309132971012,
+      "p_reflected_sample_dbm": -78.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.22044613889530495,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 15,
+      "p_source_dbm": -15.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9568,
+      "p_forward_sample_dbm": -76.72309132971012,
+      "p_reflected_sample_dbm": -77.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.21864613889530204,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 16,
+      "p_source_dbm": -14.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9296,
+      "p_forward_sample_dbm": -75.72309132971012,
+      "p_reflected_sample_dbm": -76.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.2458461388953026,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 17,
+      "p_source_dbm": -13.0,
+      "vswr_source": 1.00114,
+      "s21_meas_db": -19.9356,
+      "p_forward_sample_dbm": -74.72309132971012,
+      "p_reflected_sample_dbm": -75.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.23984613889530237,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 18,
+      "p_source_dbm": -12.0,
+      "vswr_source": 1.00685,
+      "s21_meas_db": -19.9335,
+      "p_forward_sample_dbm": -73.72309132971012,
+      "p_reflected_sample_dbm": -74.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.24194613889530459,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 19,
+      "p_source_dbm": -11.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9494,
+      "p_forward_sample_dbm": -72.72309132971012,
+      "p_reflected_sample_dbm": -73.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.22604613889530256,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 20,
+      "p_source_dbm": -10.0,
+      "vswr_source": 1.00501,
+      "s21_meas_db": -19.9377,
+      "p_forward_sample_dbm": -71.72309132971012,
+      "p_reflected_sample_dbm": -72.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.23774613889530372,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 21,
+      "p_source_dbm": -9.0,
+      "vswr_source": 1.00215,
+      "s21_meas_db": -19.9375,
+      "p_forward_sample_dbm": -70.72309132971012,
+      "p_reflected_sample_dbm": -71.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.23794613889530325,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 22,
+      "p_source_dbm": -8.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9162,
+      "p_forward_sample_dbm": -69.72309132971012,
+      "p_reflected_sample_dbm": -70.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.25924613889530335,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 23,
+      "p_source_dbm": -7.0,
+      "vswr_source": 1.00181,
+      "s21_meas_db": -19.9382,
+      "p_forward_sample_dbm": -68.72309132971012,
+      "p_reflected_sample_dbm": -69.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.23724613889530488,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 24,
+      "p_source_dbm": -6.0,
+      "vswr_source": 1.00478,
+      "s21_meas_db": -19.9655,
+      "p_forward_sample_dbm": -67.72309132971012,
+      "p_reflected_sample_dbm": -68.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.20994613889530456,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 25,
+      "p_source_dbm": -5.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9513,
+      "p_forward_sample_dbm": -66.72309132971012,
+      "p_reflected_sample_dbm": -67.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.22414613889530344,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 26,
+      "p_source_dbm": -4.0,
+      "vswr_source": 1.00235,
+      "s21_meas_db": -19.8992,
+      "p_forward_sample_dbm": -65.72309132971012,
+      "p_reflected_sample_dbm": -66.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.2762461388953028,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 27,
+      "p_source_dbm": -3.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9638,
+      "p_forward_sample_dbm": -64.72309132971012,
+      "p_reflected_sample_dbm": -65.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.21164613889530415,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 28,
+      "p_source_dbm": -2.0,
+      "vswr_source": 1.00024,
+      "s21_meas_db": -19.963,
+      "p_forward_sample_dbm": -63.723091329710115,
+      "p_reflected_sample_dbm": -64.13211907247374,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.21244613889530228,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 29,
+      "p_source_dbm": -1.0,
+      "vswr_source": 1.00478,
+      "s21_meas_db": -19.9138,
+      "p_forward_sample_dbm": -62.723091329710115,
+      "p_reflected_sample_dbm": -63.132119072473735,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.26164613889530486,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 30,
+      "p_source_dbm": 0.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9822,
+      "p_forward_sample_dbm": -61.723091329710115,
+      "p_reflected_sample_dbm": -62.132119072473735,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.1932461388953044,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 31,
+      "p_source_dbm": 1.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9429,
+      "p_forward_sample_dbm": -60.723091329710115,
+      "p_reflected_sample_dbm": -61.132119072473735,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.23254613889530162,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 32,
+      "p_source_dbm": 2.0,
+      "vswr_source": 1.00097,
+      "s21_meas_db": -19.9319,
+      "p_forward_sample_dbm": -59.723091329710115,
+      "p_reflected_sample_dbm": -60.132119072473735,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.2435461388953044,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 33,
+      "p_source_dbm": 3.0,
+      "vswr_source": 1.00271,
+      "s21_meas_db": -19.9365,
+      "p_forward_sample_dbm": -58.723091329710115,
+      "p_reflected_sample_dbm": -59.132119072473735,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.23894613889530447,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 34,
+      "p_source_dbm": 4.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9552,
+      "p_forward_sample_dbm": -57.723091329710115,
+      "p_reflected_sample_dbm": -58.132119072473735,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.22024613889530187,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 35,
+      "p_source_dbm": 5.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9293,
+      "p_forward_sample_dbm": -56.723091329710115,
+      "p_reflected_sample_dbm": -57.132119072473735,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.2461461388953019,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 36,
+      "p_source_dbm": 6.0,
+      "vswr_source": 1.00034,
+      "s21_meas_db": -19.9522,
+      "p_forward_sample_dbm": -55.723091329710115,
+      "p_reflected_sample_dbm": -56.132119072473735,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.22324613889530198,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 37,
+      "p_source_dbm": 7.0,
+      "vswr_source": 1.00615,
+      "s21_meas_db": -19.969,
+      "p_forward_sample_dbm": -54.723091329710115,
+      "p_reflected_sample_dbm": -55.132119072473735,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.20644613889530206,
+      "ok": true,
+      "violations": []
+    },
+    {
+      "index": 38,
+      "p_source_dbm": 8.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9754,
+      "p_forward_sample_dbm": -53.723091329710115,
+      "p_reflected_sample_dbm": -54.132119072473735,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.20004613889530276,
+      "ok": false,
+      "violations": [
+        "P_REFLECTED_SAMPLE"
+      ]
+    }
+  ],
+  "trip": {
+    "stage": "ramp[38]",
+    "reason": "P_REFLECTED_SAMPLE: -54.13 > -55",
+    "violations": [
+      {
+        "rule": "P_REFLECTED_SAMPLE",
+        "ok": false,
+        "value": -54.132119072473735,
+        "limit": -55.0,
+        "margin": -0.8678809275262651,
+        "message": "样品面反射功率超限（反射波应力）"
+      }
+    ],
+    "readings": {
+      "freq_hz": 7000000000.0,
+      "p_source_dbm": 8.0,
+      "vswr_source": 1.0,
+      "s21_meas_db": -19.9754,
+      "p_forward_sample_dbm": -53.723091329710115,
+      "p_reflected_sample_dbm": -54.132119072473735,
+      "gamma_abs_est": 0.9540005231531605,
+      "model_residual_db": 0.20004613889530276
+    },
+    "instrument_status": "TRIPPED",
+    "output_on": false,
+    "power_dbm": -60.0,
+    "refusal": {
+      "attempted_power_dbm": 9.0,
+      "error": "[-222] Interlock latched: power change refused",
+      "error_type": "InterlockActive"
+    },
+    "state": "TRIPPED"
+  },
+  "trip_step_index": 38,
+  "audit_path": "outputs\\audit\\nominal-20261220T122103Z.jsonl",
+  "audit_verify": {
+    "ok": true,
+    "n": 52,
+    "first_bad_seq": null,
+    "reason": "ok",
+    "last_hash": "c69611c826da2d0df3855d93bf11e7652a8fce6374db23ceefed12d63b2e2c3e"
+  },
+  "figures": {
+    "s21_fit": "outputs\\figures\\nominal-20261220T122103Z_s21_fit.png",
+    "power_ramp": "outputs\\figures\\nominal-20261220T122103Z_power_ramp.png"
+  },
+  "report_path": "outputs\\reports\\nominal-20261220T122103Z.md",
+  "scpi_trace": "outputs\\traces\\nominal-20261220T122103Z.scpi.jsonl",
+  "scpi_commands": 181
+}

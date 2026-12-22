@@ -1,0 +1,1727 @@
+{
+  "link": {
+    "xy": {
+      "p_source_dbm": 0.0,
+      "f_op_hz": 7000000000.0,
+      "cases": {
+        "nominal": {
+          "vswr_at_f_op": 1.0000013449965017,
+          "vswr_max_over_band": 1.0000013632140121,
+          "s11_db_at_f_op": -123.44618265942023,
+          "p_fwd_qubit_plane_dbm": -59.566057540903,
+          "p_back_at_source_dbm": -123.44618265942023,
+          "p_back_at_qubit_plane_dbm": -59.566057540903,
+          "path_loss_source_to_qubit_db": 59.566057540903
+        },
+        "room connector VSWR 2.2": {
+          "vswr_at_f_op": 1.8592236063277408,
+          "vswr_max_over_band": 1.8685164356889108,
+          "s11_db_at_f_op": -10.442838409281531,
+          "p_fwd_qubit_plane_dbm": -60.22423250933797,
+          "p_back_at_source_dbm": -10.442838409281531,
+          "p_back_at_qubit_plane_dbm": -60.22423250933797,
+          "path_loss_source_to_qubit_db": 60.22423250933797
+        },
+        "room adapter 0.5 pF shunt": {
+          "vswr_at_f_op": 2.2577027436699133,
+          "vswr_max_over_band": 2.331798181053642,
+          "s11_db_at_f_op": -8.266668905731274,
+          "p_fwd_qubit_plane_dbm": -60.71302007662128,
+          "p_back_at_source_dbm": -8.266668905731274,
+          "p_back_at_qubit_plane_dbm": -60.71302007662128,
+          "path_loss_source_to_qubit_db": 60.71302007662128
+        },
+        "4 nH bond wire (10 mK)": {
+          "vswr_at_f_op": 1.0000013449965017,
+          "vswr_max_over_band": 1.0000013632140121,
+          "s11_db_at_f_op": -123.4461826594202,
+          "p_fwd_qubit_plane_dbm": -51.49786786376653,
+          "p_back_at_source_dbm": -123.4461826594202,
+          "p_back_at_qubit_plane_dbm": -51.49786786376653,
+          "path_loss_source_to_qubit_db": 51.49786786376653
+        }
+      }
+    },
+    "figures": {
+      "s21": "outputs\\figures\\s21_resonance.png",
+      "vswr": "outputs\\figures\\vswr_mismatch.png",
+      "s11_xy": "outputs\\figures\\s11_xy.png",
+      "stage_profile": "outputs\\figures\\stage_power_profile.png"
+    },
+    "limits": {
+      "vswr_source_max": 1.5,
+      "p_forward_sample_max_dbm": -45.0,
+      "p_reflected_sample_max_dbm": -55.0,
+      "comment": "阈值依据见 docs/安全阈值依据.md；均为工程政策值，可按器件规格改"
+    }
+  },
+  "qubit": {
+    "inputs": {
+      "f01_ghz": 4.8,
+      "alpha_ghz": -0.3,
+      "nlevel": 4,
+      "t1_us": 60.0,
+      "t2star_us": 1.2,
+      "rabi_drive_mhz": 16.0,
+      "ramsey_detuning_mhz": 3.0
+    },
+    "figures": {
+      "rabi": "outputs\\figures\\rabi_fit.png",
+      "rabi_chevron": "outputs\\figures\\rabi_chevron.png",
+      "ramsey": "outputs\\figures\\ramsey_fit.png",
+      "t1": "outputs\\figures\\t1_decay.png",
+      "qiskit_ramsey": "outputs\\figures\\qiskit_ramsey_fit.png",
+      "readout_iq": "outputs\\figures\\readout_iq.png",
+      "readout_fidelity": "outputs\\figures\\readout_fidelity.png"
+    },
+    "rabi": {
+      "fit": {
+        "freq_mhz": 15.994305951174951,
+        "tau_ns": 8609007.08360292,
+        "amplitude": 0.5003575978870296,
+        "offset": 0.5003578247268058,
+        "phase_rad": -3.1415889085346906,
+        "rms": 3.689342215327311e-05,
+        "r2": 0.999999988869999,
+        "fft_guess_mhz": 13.114754098360656,
+        "nfev": 38
+      },
+      "t_pi_ns": 31.261125148307528,
+      "truth_mhz": 16.0,
+      "freq_error_khz": -5.694048825048981,
+      "max_leakage_to_level2": 0.001492103803781629
+    },
+    "rabi_chevron": {
+      "detuning_range_mhz": [
+        -50.0,
+        50.0
+      ],
+      "shape": [
+        51,
+        61
+      ]
+    },
+    "ramsey": {
+      "fit": {
+        "freq_mhz": 3.000001727294129,
+        "tau_ns": 1199.9637688900796,
+        "amplitude": 0.500001829444908,
+        "offset": 0.4999999510313897,
+        "phase_rad": 4.355209657429685e-06,
+        "rms": 9.231174898988548e-07,
+        "r2": 0.9999999999723301,
+        "fft_guess_mhz": 3.1604938271604937,
+        "nfev": 18
+      },
+      "truth_detuning_mhz": 3.0,
+      "detuning_error_khz": 0.001727294129061363,
+      "t2star_fit_us": 1.1999637688900795,
+      "t2star_input_us": 1.2
+    },
+    "t1": {
+      "fit": {
+        "t1_us": 60.000111778842104,
+        "amplitude": 0.9999987235027636,
+        "offset": 6.092026342744348e-07,
+        "rms": 3.3026901701629394e-07,
+        "r2": 0.9999999999984371,
+        "nfev": 13
+      },
+      "truth_us": 60.0,
+      "t1_error_us": 0.00011177884210411548
+    },
+    "qiskit_ramsey": {
+      "fit": {
+        "freq_mhz": 2.9999220432048825,
+        "tau_ns": 706653.4657871707,
+        "amplitude": 0.5009163140886156,
+        "offset": 0.5060134167883596,
+        "phase_rad": 3.1418931491978292,
+        "rms": 0.004327380993738804,
+        "r2": 0.9998537951852793,
+        "fft_guess_mhz": 3.1219512195121952,
+        "nfev": 16
+      },
+      "truth_detuning_mhz": 3.0,
+      "detuning_error_khz": -0.07795679511746201,
+      "shots": 4096
+    },
+    "readout": {
+      "chi_mhz": -0.5454545454545456,
+      "kappa_mhz": 2.94,
+      "chi_over_kappa": -0.18552875695732846,
+      "nbar_demo": 8.0,
+      "separation": 1.9679110113049754,
+      "fidelity_demo": 0.9183,
+      "alpha_g": [
+        -0.9839555056524877,
+        -2.651760087733453
+      ],
+      "alpha_e": [
+        0.9839555056524877,
+        -2.651760087733453
+      ],
+      "curve": [
+        {
+          "nbar": 0.5,
+          "separation": 0.4919777528261674,
+          "fidelity": 0.6369
+        },
+        {
+          "nbar": 1.0,
+          "separation": 0.6957616104297932,
+          "fidelity": 0.68935
+        },
+        {
+          "nbar": 2.0,
+          "separation": 0.983955505642228,
+          "fidelity": 0.759725
+        },
+        {
+          "nbar": 4.0,
+          "separation": 1.3915232208644226,
+          "fidelity": 0.838175
+        },
+        {
+          "nbar": 8.0,
+          "separation": 1.9679110113049754,
+          "fidelity": 0.918175
+        },
+        {
+          "nbar": 12.0,
+          "separation": 2.410188918450794,
+          "fidelity": 0.9565250000000001
+        },
+        {
+          "nbar": 16.0,
+          "separation": 2.783046441730865,
+          "fidelity": 0.97705
+        }
+      ]
+    }
+  },
+  "runs": {
+    "nominal": {
+      "scenario": "nominal",
+      "description": "健康链路：谐振腔在 7.000 GHz，连接器正常",
+      "run_id": "nominal-20261220T122103Z",
+      "started_at": "2026-12-20T12:21:03.286+00:00",
+      "finished_at": "2026-12-20T12:21:03.330+00:00",
+      "instrument_idn": "QLTWIN,MOCK-VNA-1,00000001,0.1.0",
+      "f_op_hz": 7000000000.0,
+      "limits": {
+        "vswr_source_max": 1.5,
+        "p_forward_sample_max_dbm": -45.0,
+        "p_reflected_sample_max_dbm": -55.0
+      },
+      "sweep_executed": true,
+      "fit": {
+        "fr_hz": 6999992123.41731,
+        "qi": 51833.88306790138,
+        "qc": 2498.5161994501373,
+        "ql": 2383.620054919558,
+        "kappa_hz": 2936706.338315124,
+        "notch_depth_db": 26.747534277978954,
+        "gain": 2.1167804540186004,
+        "gain_slope_db_per_ghz": -0.27207473712903957,
+        "f_ref_hz": 7000000000.0,
+        "phase0_rad": 760.2616773350786,
+        "delay_ns": 18.387162768749082,
+        "fit_rms_db": 0.054377062892034284,
+        "fit_max_db": 0.1927661388953048,
+        "converged": true,
+        "success": true,
+        "nfev": 13
+      },
+      "judgements": [
+        {
+          "criterion": "谐振中心频率 fr",
+          "ok": true,
+          "value": 6999992123.41731,
+          "target": "7.000000 GHz ± 1 MHz",
+          "message": "实测 6.999992 GHz，偏差 -0.008 MHz",
+          "display": "6.999992 GHz"
+        },
+        {
+          "criterion": "陷波深度",
+          "ok": true,
+          "value": 26.747534277978954,
+          "target": "≥ 10.0 dB",
+          "message": "实测 26.75 dB（= 20log10(1+Qi/Qc)）",
+          "display": "26.75 dB"
+        },
+        {
+          "criterion": "内禀品质因数 Qi",
+          "ok": true,
+          "value": 51833.88306790138,
+          "target": "≥ 10000",
+          "message": "实测 Qi = 51834（Qc = 2499，Ql = 2384）",
+          "display": "51834"
+        },
+        {
+          "criterion": "拟合残差 RMS",
+          "ok": true,
+          "value": 0.054377062892034284,
+          "target": "≤ 0.5 dB",
+          "message": "实测 0.0544 dB（最大 0.1928 dB）",
+          "display": "0.0544 dB"
+        },
+        {
+          "criterion": "拟合收敛",
+          "ok": true,
+          "value": "是",
+          "target": "收敛",
+          "message": "nfev = 13",
+          "display": "是"
+        }
+      ],
+      "overall_pass": true,
+      "diagnosis": [
+        "各项指标合格：谐振腔在目标频点，耦合与损耗均在规格内，无需诊断。"
+      ],
+      "self_check": {
+        "ok": true,
+        "readings": {
+          "freq_hz": 7000000000.0,
+          "p_source_dbm": -30.0,
+          "vswr_source": 1.00089,
+          "s21_meas_db": -19.9399,
+          "p_forward_sample_dbm": -91.72309132971012,
+          "p_reflected_sample_dbm": -92.14687731110888,
+          "gamma_abs_est": 0.9523809523809523,
+          "model_residual_db": 6.504485894678375
+        },
+        "rules": [
+          {
+            "rule": "VSWR_SOURCE",
+            "ok": true,
+            "value": 1.00089,
+            "limit": 1.5,
+            "margin": 0.49910999999999994,
+            "message": "源端口 VSWR 合格"
+          },
+          {
+            "rule": "P_FORWARD_SAMPLE",
+            "ok": true,
+            "value": -91.72309132971012,
+            "limit": -45.0,
+            "margin": 46.723091329710115,
+            "message": "样品面前向功率合格"
+          },
+          {
+            "rule": "P_REFLECTED_SAMPLE",
+            "ok": true,
+            "value": -92.14687731110888,
+            "limit": -55.0,
+            "margin": 37.14687731110888,
+            "message": "样品面反射功率合格"
+          }
+        ],
+        "p_source_dbm": -30.0
+      },
+      "ramp_steps": [
+        {
+          "index": 0,
+          "p_source_dbm": -30.0,
+          "vswr_source": 1.00815,
+          "s21_meas_db": -19.9465,
+          "p_forward_sample_dbm": -91.72309132971012,
+          "p_reflected_sample_dbm": -92.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.2289461388953029,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 1,
+          "p_source_dbm": -29.0,
+          "vswr_source": 1.0002,
+          "s21_meas_db": -19.9254,
+          "p_forward_sample_dbm": -90.72309132971012,
+          "p_reflected_sample_dbm": -91.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.25004613889530347,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 2,
+          "p_source_dbm": -28.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9306,
+          "p_forward_sample_dbm": -89.72309132971012,
+          "p_reflected_sample_dbm": -90.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.24484613889530493,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 3,
+          "p_source_dbm": -27.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9363,
+          "p_forward_sample_dbm": -88.72309132971012,
+          "p_reflected_sample_dbm": -89.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.239146138895304,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 4,
+          "p_source_dbm": -26.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9545,
+          "p_forward_sample_dbm": -87.72309132971012,
+          "p_reflected_sample_dbm": -88.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.2209461388953038,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 5,
+          "p_source_dbm": -25.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9521,
+          "p_forward_sample_dbm": -86.72309132971012,
+          "p_reflected_sample_dbm": -87.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.22334613889530175,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 6,
+          "p_source_dbm": -24.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9573,
+          "p_forward_sample_dbm": -85.72309132971012,
+          "p_reflected_sample_dbm": -86.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.2181461388953032,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 7,
+          "p_source_dbm": -23.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9141,
+          "p_forward_sample_dbm": -84.72309132971012,
+          "p_reflected_sample_dbm": -85.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.261346138895302,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 8,
+          "p_source_dbm": -22.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9618,
+          "p_forward_sample_dbm": -83.72309132971012,
+          "p_reflected_sample_dbm": -84.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.21364613889530304,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 9,
+          "p_source_dbm": -21.0,
+          "vswr_source": 1.00278,
+          "s21_meas_db": -19.9833,
+          "p_forward_sample_dbm": -82.72309132971012,
+          "p_reflected_sample_dbm": -83.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.1921461388953034,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 10,
+          "p_source_dbm": -20.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.925,
+          "p_forward_sample_dbm": -81.72309132971012,
+          "p_reflected_sample_dbm": -82.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.25044613889530254,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 11,
+          "p_source_dbm": -19.0,
+          "vswr_source": 1.00563,
+          "s21_meas_db": -19.9619,
+          "p_forward_sample_dbm": -80.72309132971012,
+          "p_reflected_sample_dbm": -81.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.21354613889530327,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 12,
+          "p_source_dbm": -18.0,
+          "vswr_source": 1.00629,
+          "s21_meas_db": -19.945,
+          "p_forward_sample_dbm": -79.72309132971012,
+          "p_reflected_sample_dbm": -80.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.23044613889530297,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 13,
+          "p_source_dbm": -17.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9479,
+          "p_forward_sample_dbm": -78.72309132971012,
+          "p_reflected_sample_dbm": -79.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.22754613889530262,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 14,
+          "p_source_dbm": -16.0,
+          "vswr_source": 1.00911,
+          "s21_meas_db": -19.955,
+          "p_forward_sample_dbm": -77.72309132971012,
+          "p_reflected_sample_dbm": -78.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.22044613889530495,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 15,
+          "p_source_dbm": -15.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9568,
+          "p_forward_sample_dbm": -76.72309132971012,
+          "p_reflected_sample_dbm": -77.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.21864613889530204,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 16,
+          "p_source_dbm": -14.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9296,
+          "p_forward_sample_dbm": -75.72309132971012,
+          "p_reflected_sample_dbm": -76.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.2458461388953026,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 17,
+          "p_source_dbm": -13.0,
+          "vswr_source": 1.00114,
+          "s21_meas_db": -19.9356,
+          "p_forward_sample_dbm": -74.72309132971012,
+          "p_reflected_sample_dbm": -75.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.23984613889530237,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 18,
+          "p_source_dbm": -12.0,
+          "vswr_source": 1.00685,
+          "s21_meas_db": -19.9335,
+          "p_forward_sample_dbm": -73.72309132971012,
+          "p_reflected_sample_dbm": -74.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.24194613889530459,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 19,
+          "p_source_dbm": -11.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9494,
+          "p_forward_sample_dbm": -72.72309132971012,
+          "p_reflected_sample_dbm": -73.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.22604613889530256,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 20,
+          "p_source_dbm": -10.0,
+          "vswr_source": 1.00501,
+          "s21_meas_db": -19.9377,
+          "p_forward_sample_dbm": -71.72309132971012,
+          "p_reflected_sample_dbm": -72.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.23774613889530372,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 21,
+          "p_source_dbm": -9.0,
+          "vswr_source": 1.00215,
+          "s21_meas_db": -19.9375,
+          "p_forward_sample_dbm": -70.72309132971012,
+          "p_reflected_sample_dbm": -71.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.23794613889530325,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 22,
+          "p_source_dbm": -8.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9162,
+          "p_forward_sample_dbm": -69.72309132971012,
+          "p_reflected_sample_dbm": -70.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.25924613889530335,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 23,
+          "p_source_dbm": -7.0,
+          "vswr_source": 1.00181,
+          "s21_meas_db": -19.9382,
+          "p_forward_sample_dbm": -68.72309132971012,
+          "p_reflected_sample_dbm": -69.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.23724613889530488,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 24,
+          "p_source_dbm": -6.0,
+          "vswr_source": 1.00478,
+          "s21_meas_db": -19.9655,
+          "p_forward_sample_dbm": -67.72309132971012,
+          "p_reflected_sample_dbm": -68.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.20994613889530456,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 25,
+          "p_source_dbm": -5.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9513,
+          "p_forward_sample_dbm": -66.72309132971012,
+          "p_reflected_sample_dbm": -67.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.22414613889530344,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 26,
+          "p_source_dbm": -4.0,
+          "vswr_source": 1.00235,
+          "s21_meas_db": -19.8992,
+          "p_forward_sample_dbm": -65.72309132971012,
+          "p_reflected_sample_dbm": -66.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.2762461388953028,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 27,
+          "p_source_dbm": -3.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9638,
+          "p_forward_sample_dbm": -64.72309132971012,
+          "p_reflected_sample_dbm": -65.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.21164613889530415,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 28,
+          "p_source_dbm": -2.0,
+          "vswr_source": 1.00024,
+          "s21_meas_db": -19.963,
+          "p_forward_sample_dbm": -63.723091329710115,
+          "p_reflected_sample_dbm": -64.13211907247374,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.21244613889530228,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 29,
+          "p_source_dbm": -1.0,
+          "vswr_source": 1.00478,
+          "s21_meas_db": -19.9138,
+          "p_forward_sample_dbm": -62.723091329710115,
+          "p_reflected_sample_dbm": -63.132119072473735,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.26164613889530486,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 30,
+          "p_source_dbm": 0.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9822,
+          "p_forward_sample_dbm": -61.723091329710115,
+          "p_reflected_sample_dbm": -62.132119072473735,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.1932461388953044,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 31,
+          "p_source_dbm": 1.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9429,
+          "p_forward_sample_dbm": -60.723091329710115,
+          "p_reflected_sample_dbm": -61.132119072473735,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.23254613889530162,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 32,
+          "p_source_dbm": 2.0,
+          "vswr_source": 1.00097,
+          "s21_meas_db": -19.9319,
+          "p_forward_sample_dbm": -59.723091329710115,
+          "p_reflected_sample_dbm": -60.132119072473735,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.2435461388953044,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 33,
+          "p_source_dbm": 3.0,
+          "vswr_source": 1.00271,
+          "s21_meas_db": -19.9365,
+          "p_forward_sample_dbm": -58.723091329710115,
+          "p_reflected_sample_dbm": -59.132119072473735,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.23894613889530447,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 34,
+          "p_source_dbm": 4.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9552,
+          "p_forward_sample_dbm": -57.723091329710115,
+          "p_reflected_sample_dbm": -58.132119072473735,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.22024613889530187,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 35,
+          "p_source_dbm": 5.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9293,
+          "p_forward_sample_dbm": -56.723091329710115,
+          "p_reflected_sample_dbm": -57.132119072473735,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.2461461388953019,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 36,
+          "p_source_dbm": 6.0,
+          "vswr_source": 1.00034,
+          "s21_meas_db": -19.9522,
+          "p_forward_sample_dbm": -55.723091329710115,
+          "p_reflected_sample_dbm": -56.132119072473735,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.22324613889530198,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 37,
+          "p_source_dbm": 7.0,
+          "vswr_source": 1.00615,
+          "s21_meas_db": -19.969,
+          "p_forward_sample_dbm": -54.723091329710115,
+          "p_reflected_sample_dbm": -55.132119072473735,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.20644613889530206,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 38,
+          "p_source_dbm": 8.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9754,
+          "p_forward_sample_dbm": -53.723091329710115,
+          "p_reflected_sample_dbm": -54.132119072473735,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.20004613889530276,
+          "ok": false,
+          "violations": [
+            "P_REFLECTED_SAMPLE"
+          ]
+        }
+      ],
+      "trip": {
+        "stage": "ramp[38]",
+        "reason": "P_REFLECTED_SAMPLE: -54.13 > -55",
+        "violations": [
+          {
+            "rule": "P_REFLECTED_SAMPLE",
+            "ok": false,
+            "value": -54.132119072473735,
+            "limit": -55.0,
+            "margin": -0.8678809275262651,
+            "message": "样品面反射功率超限（反射波应力）"
+          }
+        ],
+        "readings": {
+          "freq_hz": 7000000000.0,
+          "p_source_dbm": 8.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": -19.9754,
+          "p_forward_sample_dbm": -53.723091329710115,
+          "p_reflected_sample_dbm": -54.132119072473735,
+          "gamma_abs_est": 0.9540005231531605,
+          "model_residual_db": 0.20004613889530276
+        },
+        "instrument_status": "TRIPPED",
+        "output_on": false,
+        "power_dbm": -60.0,
+        "refusal": {
+          "attempted_power_dbm": 9.0,
+          "error": "[-222] Interlock latched: power change refused",
+          "error_type": "InterlockActive"
+        },
+        "state": "TRIPPED"
+      },
+      "trip_step_index": 38,
+      "audit_path": "outputs\\audit\\nominal-20261220T122103Z.jsonl",
+      "audit_verify": {
+        "ok": true,
+        "n": 52,
+        "first_bad_seq": null,
+        "reason": "ok",
+        "last_hash": "c69611c826da2d0df3855d93bf11e7652a8fce6374db23ceefed12d63b2e2c3e"
+      },
+      "figures": {
+        "s21_fit": "outputs\\figures\\nominal-20261220T122103Z_s21_fit.png",
+        "power_ramp": "outputs\\figures\\nominal-20261220T122103Z_power_ramp.png"
+      },
+      "report_path": "outputs\\reports\\nominal-20261220T122103Z.md",
+      "scpi_trace": "outputs\\traces\\nominal-20261220T122103Z.scpi.jsonl",
+      "scpi_commands": 181
+    },
+    "detuned": {
+      "scenario": "detuned",
+      "description": "谐振腔失谐 +12 MHz（读出腔频偏，目标工作频率仍是 7.000 GHz）",
+      "run_id": "detuned-20261220T122103Z",
+      "started_at": "2026-12-20T12:21:03.771+00:00",
+      "finished_at": "2026-12-20T12:21:03.815+00:00",
+      "instrument_idn": "QLTWIN,MOCK-VNA-1,00000001,0.1.0",
+      "f_op_hz": 7000000000.0,
+      "limits": {
+        "vswr_source_max": 1.5,
+        "p_forward_sample_max_dbm": -45.0,
+        "p_reflected_sample_max_dbm": -55.0
+      },
+      "sweep_executed": true,
+      "fit": {
+        "fr_hz": 7011993156.690815,
+        "qi": 45695.71983210298,
+        "qc": 2446.6494878655217,
+        "ql": 2322.3080023709617,
+        "kappa_hz": 3019407.050887271,
+        "notch_depth_db": 25.879114086738117,
+        "gain": 2.1170104222827897,
+        "gain_slope_db_per_ghz": -0.27180106754387556,
+        "f_ref_hz": 7000000000.0,
+        "phase0_rad": 760.2654604012992,
+        "delay_ns": 18.387249123835137,
+        "fit_rms_db": 0.05883811880056646,
+        "fit_max_db": 0.6884880192789673,
+        "converged": true,
+        "success": true,
+        "nfev": 18
+      },
+      "judgements": [
+        {
+          "criterion": "谐振中心频率 fr",
+          "ok": false,
+          "value": 7011993156.690815,
+          "target": "7.000000 GHz ± 1 MHz",
+          "message": "实测 7.011993 GHz，偏差 +11.993 MHz",
+          "display": "7.011993 GHz"
+        },
+        {
+          "criterion": "陷波深度",
+          "ok": true,
+          "value": 25.879114086738117,
+          "target": "≥ 10.0 dB",
+          "message": "实测 25.88 dB（= 20log10(1+Qi/Qc)）",
+          "display": "25.88 dB"
+        },
+        {
+          "criterion": "内禀品质因数 Qi",
+          "ok": true,
+          "value": 45695.71983210298,
+          "target": "≥ 10000",
+          "message": "实测 Qi = 45696（Qc = 2447，Ql = 2322）",
+          "display": "45696"
+        },
+        {
+          "criterion": "拟合残差 RMS",
+          "ok": true,
+          "value": 0.05883811880056646,
+          "target": "≤ 0.5 dB",
+          "message": "实测 0.0588 dB（最大 0.6885 dB）",
+          "display": "0.0588 dB"
+        },
+        {
+          "criterion": "拟合收敛",
+          "ok": true,
+          "value": "是",
+          "target": "收敛",
+          "message": "nfev = 18",
+          "display": "是"
+        }
+      ],
+      "overall_pass": false,
+      "diagnosis": [
+        "读出腔失谐：中心频率 7.011993 GHz，比目标 7.000000 GHz 偏高 11.99 MHz。工作频点仍固定在 7.000000 GHz，此时谐振腔已经「不在状态」——常见原因：制备偏差、介电环境/温度漂移、功率相关频移、或磁通（若为可调腔）。",
+        "后果：在固定的工作频点 7.000000 GHz 上谐振腔已不在谐振 —— |S11| 由谐振处的 0.949 变为 0.119，样品透射 |S21| 由 -25.9 dB 变为 -0.1 dB。读出对比度基本消失（工作频点上读不出比特状态）；同时腔变得「透明」，样品面反射功率反而下降，所以后续爬坡会先撞上前向功率上限、而不是反射功率上限。"
+      ],
+      "self_check": {
+        "ok": true,
+        "readings": {
+          "freq_hz": 7000000000.0,
+          "p_source_dbm": -30.0,
+          "vswr_source": 1.00089,
+          "s21_meas_db": 6.4651,
+          "p_forward_sample_dbm": -91.72309132971012,
+          "p_reflected_sample_dbm": -92.14687731110888,
+          "gamma_abs_est": 0.9523809523809523,
+          "model_residual_db": 32.909485894678376
+        },
+        "rules": [
+          {
+            "rule": "VSWR_SOURCE",
+            "ok": true,
+            "value": 1.00089,
+            "limit": 1.5,
+            "margin": 0.49910999999999994,
+            "message": "源端口 VSWR 合格"
+          },
+          {
+            "rule": "P_FORWARD_SAMPLE",
+            "ok": true,
+            "value": -91.72309132971012,
+            "limit": -45.0,
+            "margin": 46.723091329710115,
+            "message": "样品面前向功率合格"
+          },
+          {
+            "rule": "P_REFLECTED_SAMPLE",
+            "ok": true,
+            "value": -92.14687731110888,
+            "limit": -55.0,
+            "margin": 37.14687731110888,
+            "message": "样品面反射功率合格"
+          }
+        ],
+        "p_source_dbm": -30.0
+      },
+      "ramp_steps": [
+        {
+          "index": 0,
+          "p_source_dbm": -30.0,
+          "vswr_source": 1.00814,
+          "s21_meas_db": 6.4585,
+          "p_forward_sample_dbm": -91.72309132971012,
+          "p_reflected_sample_dbm": -110.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.012140569201568141,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 1,
+          "p_source_dbm": -29.0,
+          "vswr_source": 1.0002,
+          "s21_meas_db": 6.4797,
+          "p_forward_sample_dbm": -90.72309132971012,
+          "p_reflected_sample_dbm": -109.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.03334056920156847,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 2,
+          "p_source_dbm": -28.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4745,
+          "p_forward_sample_dbm": -89.72309132971012,
+          "p_reflected_sample_dbm": -108.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.028140569201568155,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 3,
+          "p_source_dbm": -27.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4688,
+          "p_forward_sample_dbm": -88.72309132971012,
+          "p_reflected_sample_dbm": -107.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.022440569201568117,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 4,
+          "p_source_dbm": -26.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4505,
+          "p_forward_sample_dbm": -87.72309132971012,
+          "p_reflected_sample_dbm": -106.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.004140569201568134,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 5,
+          "p_source_dbm": -25.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.453,
+          "p_forward_sample_dbm": -86.72309132971012,
+          "p_reflected_sample_dbm": -105.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.006640569201568525,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 6,
+          "p_source_dbm": -24.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4478,
+          "p_forward_sample_dbm": -85.72309132971012,
+          "p_reflected_sample_dbm": -104.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.0014405692015682092,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 7,
+          "p_source_dbm": -23.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4909,
+          "p_forward_sample_dbm": -84.72309132971012,
+          "p_reflected_sample_dbm": -103.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.044540569201568125,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 8,
+          "p_source_dbm": -22.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4432,
+          "p_forward_sample_dbm": -83.72309132971012,
+          "p_reflected_sample_dbm": -102.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": -0.0031594307984317282,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 9,
+          "p_source_dbm": -21.0,
+          "vswr_source": 1.00278,
+          "s21_meas_db": 6.4218,
+          "p_forward_sample_dbm": -82.72309132971012,
+          "p_reflected_sample_dbm": -101.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": -0.024559430798431592,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 10,
+          "p_source_dbm": -20.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.48,
+          "p_forward_sample_dbm": -81.72309132971012,
+          "p_reflected_sample_dbm": -100.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.03364056920156866,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 11,
+          "p_source_dbm": -19.0,
+          "vswr_source": 1.00563,
+          "s21_meas_db": 6.4431,
+          "p_forward_sample_dbm": -80.72309132971012,
+          "p_reflected_sample_dbm": -99.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": -0.003259430798431495,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 12,
+          "p_source_dbm": -18.0,
+          "vswr_source": 1.00629,
+          "s21_meas_db": 6.46,
+          "p_forward_sample_dbm": -79.72309132971012,
+          "p_reflected_sample_dbm": -98.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.013640569201568198,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 13,
+          "p_source_dbm": -17.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4571,
+          "p_forward_sample_dbm": -78.72309132971012,
+          "p_reflected_sample_dbm": -97.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.010740569201567851,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 14,
+          "p_source_dbm": -16.0,
+          "vswr_source": 1.00911,
+          "s21_meas_db": 6.4501,
+          "p_forward_sample_dbm": -77.72309132971012,
+          "p_reflected_sample_dbm": -96.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.003740569201568178,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 15,
+          "p_source_dbm": -15.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4482,
+          "p_forward_sample_dbm": -76.72309132971012,
+          "p_reflected_sample_dbm": -95.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.0018405692015681652,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 16,
+          "p_source_dbm": -14.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4754,
+          "p_forward_sample_dbm": -75.72309132971012,
+          "p_reflected_sample_dbm": -94.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.029040569201567834,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 17,
+          "p_source_dbm": -13.0,
+          "vswr_source": 1.00114,
+          "s21_meas_db": 6.4694,
+          "p_forward_sample_dbm": -74.72309132971012,
+          "p_reflected_sample_dbm": -93.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.023040569201568495,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 18,
+          "p_source_dbm": -12.0,
+          "vswr_source": 1.00685,
+          "s21_meas_db": 6.4715,
+          "p_forward_sample_dbm": -73.72309132971012,
+          "p_reflected_sample_dbm": -92.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.02514056920156804,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 19,
+          "p_source_dbm": -11.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4556,
+          "p_forward_sample_dbm": -72.72309132971012,
+          "p_reflected_sample_dbm": -91.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.009240569201567794,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 20,
+          "p_source_dbm": -10.0,
+          "vswr_source": 1.00501,
+          "s21_meas_db": 6.4674,
+          "p_forward_sample_dbm": -71.72309132971012,
+          "p_reflected_sample_dbm": -90.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.021040569201567827,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 21,
+          "p_source_dbm": -9.0,
+          "vswr_source": 1.00215,
+          "s21_meas_db": 6.4676,
+          "p_forward_sample_dbm": -70.72309132971012,
+          "p_reflected_sample_dbm": -89.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.02124056920156825,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 22,
+          "p_source_dbm": -8.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4888,
+          "p_forward_sample_dbm": -69.72309132971012,
+          "p_reflected_sample_dbm": -88.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.04244056920156858,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 23,
+          "p_source_dbm": -7.0,
+          "vswr_source": 1.00181,
+          "s21_meas_db": 6.4669,
+          "p_forward_sample_dbm": -68.72309132971012,
+          "p_reflected_sample_dbm": -87.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.020540569201568104,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 24,
+          "p_source_dbm": -6.0,
+          "vswr_source": 1.00478,
+          "s21_meas_db": 6.4395,
+          "p_forward_sample_dbm": -67.72309132971012,
+          "p_reflected_sample_dbm": -86.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": -0.006859430798431987,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 25,
+          "p_source_dbm": -5.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4537,
+          "p_forward_sample_dbm": -66.72309132971012,
+          "p_reflected_sample_dbm": -85.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.00734056920156867,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 26,
+          "p_source_dbm": -4.0,
+          "vswr_source": 1.00235,
+          "s21_meas_db": 6.5058,
+          "p_forward_sample_dbm": -65.72309132971012,
+          "p_reflected_sample_dbm": -84.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.05944056920156804,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 27,
+          "p_source_dbm": -3.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4413,
+          "p_forward_sample_dbm": -64.72309132971012,
+          "p_reflected_sample_dbm": -83.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": -0.005059430798431741,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 28,
+          "p_source_dbm": -2.0,
+          "vswr_source": 1.00024,
+          "s21_meas_db": 6.442,
+          "p_forward_sample_dbm": -63.723091329710115,
+          "p_reflected_sample_dbm": -82.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": -0.004359430798431596,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 29,
+          "p_source_dbm": -1.0,
+          "vswr_source": 1.00478,
+          "s21_meas_db": 6.4912,
+          "p_forward_sample_dbm": -62.723091329710115,
+          "p_reflected_sample_dbm": -81.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.044840569201568314,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 30,
+          "p_source_dbm": 0.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4228,
+          "p_forward_sample_dbm": -61.723091329710115,
+          "p_reflected_sample_dbm": -80.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": -0.023559430798432146,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 31,
+          "p_source_dbm": 1.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4621,
+          "p_forward_sample_dbm": -60.723091329710115,
+          "p_reflected_sample_dbm": -79.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.015740569201568633,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 32,
+          "p_source_dbm": 2.0,
+          "vswr_source": 1.00097,
+          "s21_meas_db": 6.4732,
+          "p_forward_sample_dbm": -59.723091329710115,
+          "p_reflected_sample_dbm": -78.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.02684056920156852,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 33,
+          "p_source_dbm": 3.0,
+          "vswr_source": 1.0027,
+          "s21_meas_db": 6.4685,
+          "p_forward_sample_dbm": -58.723091329710115,
+          "p_reflected_sample_dbm": -77.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.022140569201567928,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 34,
+          "p_source_dbm": 4.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4499,
+          "p_forward_sample_dbm": -57.723091329710115,
+          "p_reflected_sample_dbm": -76.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.003540569201568644,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 35,
+          "p_source_dbm": 5.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4757,
+          "p_forward_sample_dbm": -56.723091329710115,
+          "p_reflected_sample_dbm": -75.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.029340569201568023,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 36,
+          "p_source_dbm": 6.0,
+          "vswr_source": 1.00034,
+          "s21_meas_db": 6.4529,
+          "p_forward_sample_dbm": -55.723091329710115,
+          "p_reflected_sample_dbm": -74.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.00654056920156787,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 37,
+          "p_source_dbm": 7.0,
+          "vswr_source": 1.00615,
+          "s21_meas_db": 6.4361,
+          "p_forward_sample_dbm": -54.723091329710115,
+          "p_reflected_sample_dbm": -73.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": -0.010259430798432057,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 38,
+          "p_source_dbm": 8.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4297,
+          "p_forward_sample_dbm": -53.723091329710115,
+          "p_reflected_sample_dbm": -72.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": -0.01665943079843135,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 39,
+          "p_source_dbm": 9.0,
+          "vswr_source": 1.00048,
+          "s21_meas_db": 6.4448,
+          "p_forward_sample_dbm": -52.723091329710115,
+          "p_reflected_sample_dbm": -71.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": -0.0015594307984319045,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 40,
+          "p_source_dbm": 10.0,
+          "vswr_source": 1.00095,
+          "s21_meas_db": 6.462,
+          "p_forward_sample_dbm": -51.723091329710115,
+          "p_reflected_sample_dbm": -70.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.015640569201567978,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 41,
+          "p_source_dbm": 11.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4094,
+          "p_forward_sample_dbm": -50.723091329710115,
+          "p_reflected_sample_dbm": -69.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": -0.036959430798432,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 42,
+          "p_source_dbm": 12.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4519,
+          "p_forward_sample_dbm": -49.723091329710115,
+          "p_reflected_sample_dbm": -68.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.005540569201568424,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 43,
+          "p_source_dbm": 13.0,
+          "vswr_source": 1.00223,
+          "s21_meas_db": 6.4702,
+          "p_forward_sample_dbm": -48.723091329710115,
+          "p_reflected_sample_dbm": -67.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.023840569201568407,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 44,
+          "p_source_dbm": 14.0,
+          "vswr_source": 1.00096,
+          "s21_meas_db": 6.4549,
+          "p_forward_sample_dbm": -47.723091329710115,
+          "p_reflected_sample_dbm": -66.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.008540569201568537,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 45,
+          "p_source_dbm": 15.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.457,
+          "p_forward_sample_dbm": -46.723091329710115,
+          "p_reflected_sample_dbm": -65.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.010640569201568084,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 46,
+          "p_source_dbm": 16.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4826,
+          "p_forward_sample_dbm": -45.723091329710115,
+          "p_reflected_sample_dbm": -64.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.03624056920156793,
+          "ok": true,
+          "violations": []
+        },
+        {
+          "index": 47,
+          "p_source_dbm": 17.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4598,
+          "p_forward_sample_dbm": -44.723091329710115,
+          "p_reflected_sample_dbm": -63.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.013440569201568664,
+          "ok": false,
+          "violations": [
+            "P_FORWARD_SAMPLE"
+          ]
+        }
+      ],
+      "trip": {
+        "stage": "ramp[47]",
+        "reason": "P_FORWARD_SAMPLE: -44.72 > -45",
+        "violations": [
+          {
+            "rule": "P_FORWARD_SAMPLE",
+            "ok": false,
+            "value": -44.723091329710115,
+            "limit": -45.0,
+            "margin": -0.27690867028988464,
+            "message": "样品面前向功率超限（器件安全上限）"
+          }
+        ],
+        "readings": {
+          "freq_hz": 7000000000.0,
+          "p_source_dbm": 17.0,
+          "vswr_source": 1.0,
+          "s21_meas_db": 6.4598,
+          "p_forward_sample_dbm": -44.723091329710115,
+          "p_reflected_sample_dbm": -63.24524507389441,
+          "gamma_abs_est": 0.118547476262811,
+          "model_residual_db": 0.013440569201568664
+        },
+        "instrument_status": "TRIPPED",
+        "output_on": false,
+        "power_dbm": -60.0,
+        "refusal": {
+          "attempted_power_dbm": 18.0,
+          "error": "[-222] Interlock latched: power change refused",
+          "error_type": "InterlockActive"
+        },
+        "state": "TRIPPED"
+      },
+      "trip_step_index": 47,
+      "audit_path": "outputs\\audit\\detuned-20261220T122103Z.jsonl",
+      "audit_verify": {
+        "ok": true,
+        "n": 61,
+        "first_bad_seq": null,
+        "reason": "ok",
+        "last_hash": "aa2aa4d9f9c7d0387624dd8847e198f45625be7567bf5533f072c5e1bbaf2163"
+      },
+      "figures": {
+        "s21_fit": "outputs\\figures\\detuned-20261220T122103Z_s21_fit.png",
+        "power_ramp": "outputs\\figures\\detuned-20261220T122103Z_power_ramp.png"
+      },
+      "report_path": "outputs\\reports\\detuned-20261220T122103Z.md",
+      "scpi_trace": "outputs\\traces\\detuned-20261220T122103Z.scpi.jsonl",
+      "scpi_commands": 217
+    },
+    "connector_fault": {
+      "scenario": "connector_fault",
+      "description": "源端口连接器劣化：VSWR 2.0（松动/压伤）",
+      "run_id": "connector_fault-20261220T122104Z",
+      "started_at": "2026-12-20T12:21:04.283+00:00",
+      "finished_at": "2026-12-20T12:21:04.305+00:00",
+      "instrument_idn": "QLTWIN,MOCK-VNA-1,00000001,0.1.0",
+      "f_op_hz": 7000000000.0,
+      "limits": {
+        "vswr_source_max": 1.5,
+        "p_forward_sample_max_dbm": -45.0,
+        "p_reflected_sample_max_dbm": -55.0
+      },
+      "sweep_executed": false,
+      "fit": null,
+      "judgements": [],
+      "overall_pass": false,
+      "diagnosis": [
+        "安全自检未通过：源端口 VSWR 超限说明射频端口/线缆存在明显失配（连接器松动、压伤、线缆折弯或接错口）。",
+        "已按联锁策略停止：未执行扫频，未进入功率爬坡，输出已关闭并锁存。",
+        "处理：断电检查室温端连接器与线缆，用万用表/时域反射确认后，重新上电自检。"
+      ],
+      "self_check": {
+        "ok": false,
+        "readings": {
+          "freq_hz": 7000000000.0,
+          "p_source_dbm": -30.0,
+          "vswr_source": 1.72985,
+          "s21_meas_db": -20.4514,
+          "p_forward_sample_dbm": -91.72309132971012,
+          "p_reflected_sample_dbm": -92.14687731110888,
+          "gamma_abs_est": 0.9523809523809523,
+          "model_residual_db": 5.992985894678377
+        },
+        "rules": [
+          {
+            "rule": "VSWR_SOURCE",
+            "ok": false,
+            "value": 1.72985,
+            "limit": 1.5,
+            "margin": -0.2298500000000001,
+            "message": "源端口 VSWR 超限（连接器/线缆故障）"
+          },
+          {
+            "rule": "P_FORWARD_SAMPLE",
+            "ok": true,
+            "value": -91.72309132971012,
+            "limit": -45.0,
+            "margin": 46.723091329710115,
+            "message": "样品面前向功率合格"
+          },
+          {
+            "rule": "P_REFLECTED_SAMPLE",
+            "ok": true,
+            "value": -92.14687731110888,
+            "limit": -55.0,
+            "margin": 37.14687731110888,
+            "message": "样品面反射功率合格"
+          }
+        ],
+        "p_source_dbm": -30.0
+      },
+      "ramp_steps": [],
+      "trip": {
+        "stage": "self_check",
+        "reason": "VSWR_SOURCE: 1.73 > 1.5",
+        "violations": [
+          {
+            "rule": "VSWR_SOURCE",
+            "ok": false,
+            "value": 1.72985,
+            "limit": 1.5,
+            "margin": -0.2298500000000001,
+            "message": "源端口 VSWR 超限（连接器/线缆故障）"
+          }
+        ],
+        "readings": {
+          "freq_hz": 7000000000.0,
+          "p_source_dbm": -30.0,
+          "vswr_source": 1.72985,
+          "s21_meas_db": -20.4514,
+          "p_forward_sample_dbm": -91.72309132971012,
+          "p_reflected_sample_dbm": -92.14687731110888,
+          "gamma_abs_est": 0.9523809523809523,
+          "model_residual_db": 5.992985894678377
+        },
+        "instrument_status": "TRIPPED",
+        "output_on": false,
+        "power_dbm": -60.0,
+        "refusal": {
+          "attempted_power_dbm": -29.0,
+          "error": "[-222] Interlock latched: power change refused",
+          "error_type": "InterlockActive"
+        },
+        "state": "TRIPPED"
+      },
+      "trip_step_index": null,
+      "audit_path": "outputs\\audit\\connector_fault-20261220T122104Z.jsonl",
+      "audit_verify": {
+        "ok": true,
+        "n": 9,
+        "first_bad_seq": null,
+        "reason": "ok",
+        "last_hash": "fafb10df02e42f36ebbdc94e25c3aecbca0bc5f3aca473c9db4a2a2f3905fbd6"
+      },
+      "figures": {},
+      "report_path": "outputs\\reports\\connector_fault-20261220T122104Z.md",
+      "scpi_trace": "outputs\\traces\\connector_fault-20261220T122104Z.scpi.jsonl",
+      "scpi_commands": 17
+    }
+  },
+  "audit_verify": {
+    "connector_fault-20261220T122104Z.jsonl": {
+      "ok": true,
+      "n": 9,
+      "first_bad_seq": null,
+      "reason": "ok",
+      "last_hash": "fafb10df02e42f36ebbdc94e25c3aecbca0bc5f3aca473c9db4a2a2f3905fbd6"
+    },
+    "detuned-20261220T122103Z.jsonl": {
+      "ok": true,
+      "n": 61,
+      "first_bad_seq": null,
+      "reason": "ok",
+      "last_hash": "aa2aa4d9f9c7d0387624dd8847e198f45625be7567bf5533f072c5e1bbaf2163"
+    },
+    "nominal-20261220T122103Z.jsonl": {
+      "ok": true,
+      "n": 52,
+      "first_bad_seq": null,
+      "reason": "ok",
+      "last_hash": "c69611c826da2d0df3855d93bf11e7652a8fce6374db23ceefed12d63b2e2c3e"
+    }
+  }
+}
