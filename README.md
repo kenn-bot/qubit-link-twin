@@ -2,7 +2,7 @@
 
 把超导量子比特的微波测控链路搬到电脑上：XY 驱动链和色散读出链用 scikit-rf 建级联模型，算 S11、S21、VSWR 和每一级平面的功率；单比特（Rabi / Ramsey / T1 / 色散读出）用 QuTiP 仿真，另有一路 Qiskit 电路做对照，参数自动拟合；再往上一层是仿 SCPI 的仪器接口和离线回放后端，把自检、扫频、拟合、判合格、诊断、功率爬坡、安全联锁和出报告连成一条自动测试流程。
 
-所有结果都是仿真，不是实验数据。哪些是模型、哪些做了简化、真实台架怎么接，见下文和 `docs/`。
+本项目只是仿真！！！
 
 ---
 
@@ -20,15 +20,15 @@ pytest                          # 52 个单元测试，约 15 秒
 
 也可以分步跑（都用 `python -m qltwin ...` 或安装后的 `qltwin ...`）：
 
-| 命令 | 做什么 | 主要产物（在 `outputs/` 下） |
-|---|---|---|
-| `qltwin link` | 纯仿真：读出链整链 S21 + 拟合；XY 链三种失配的 VSWR / \|S11\| / 逐平面功率 | `figures/s21_resonance.png` `vswr_mismatch.png` `s11_xy.png` `stage_power_profile.png`、`data/link_*.csv`、`data/link_summary.json` |
-| `qltwin qubit` | 纯仿真：Rabi（含 chevron）、Ramsey、T1、Qiskit 电路版 Ramsey、色散读出 IQ 与保真度 | `figures/rabi_fit.png` `rabi_chevron.png` `ramsey_fit.png` `t1_decay.png` `qiskit_ramsey_fit.png` `readout_iq.png` `readout_fidelity.png`、`data/qubit_summary.json`、`data/*.csv` |
-| `qltwin workflow --scenario nominal\|detuned\|connector_fault\|all` | 闭环测试：mock 仪器 → 自检 → 扫频 → 拟合 → 判定 → 诊断 → 功率爬坡 → 联锁 → 报告 | `reports/<run_id>.md / .json / .sha256.json`、`figures/<run_id>_s21_fit.png` `_power_ramp.png`、`audit/<run_id>.jsonl`、`traces/<run_id>.scpi.jsonl`、`data/<run_id>_*.csv` |
-| `qltwin replay --scenario nominal --trace outputs/traces/<run_id>.scpi.jsonl` | 用录制的 SCPI 交互逐条回放重跑（不再碰 mock 的"物理"） | 与原始运行逐位一致的拟合/判定/爬坡结果 |
-| `qltwin verify-audit outputs/audit` | 校验审计日志 SHA-256 哈希链 | 每条链 `ok=True n=… last_hash=…` |
-| `qltwin ui` | 启动**可视化操作台**（本地网页：参数面板 + 实时闭环测试台 + 审计/报告查看），调的是同一套引擎 | 界面产物落在 `outputs/ui/`（见第 2 节） |
-| `qltwin all` | 以上全部 + `outputs/summary.json` | 汇总 |
+| 命令 | 做什么 |
+|---|---|
+| `qltwin link` | 
+| `qltwin qubit` | 纯仿真：Rabi（含 chevron）、Ramsey、T1、Qiskit 电路版 Ramsey、色散读出 IQ 与保真度 |
+| `qltwin workflow --scenario nominal\|detuned\|connector_fault\|all` | 闭环测试：mock 仪器 → 自检 → 扫频 → 拟合 → 判定 → 诊断 → 功率爬坡 → 联锁 → 报告 | 
+| `qltwin replay --scenario nominal --trace outputs/traces/<run_id>.scpi.jsonl` | 用录制的 SCPI 交互逐条回放重跑（不再碰 mock 的"物理"） | 
+| `qltwin verify-audit outputs/audit` | 校验审计日志 SHA-256 哈希链 | 
+| `qltwin ui` | 启动**可视化操作台**（本地网页：参数面板 + 实时闭环测试台 + 审计/报告查看），调的是同一套引擎 |
+| `qltwin all` | 以上全部 + `outputs/summary.json` |
 
 > 复现脚本：`python scripts/reproduce_all.py`（CI 也跑这一条）或 `bash scripts/reproduce_all.sh`。
 > `outputs/` 里已经提交了一套本机跑出来的产物，可以直接打开图与报告看，不必先跑。
@@ -38,7 +38,7 @@ pytest                          # 52 个单元测试，约 15 秒
 
 ## 2. 可视化操作台（`qltwin ui`）
 
-不想敲命令就开界面：一条命令起本地服务并自动打开 `http://127.0.0.1:8765/`（Windows 也可以直接双击根目录的 `start_ui.bat`）。界面只监听本机、不连外网、不引任何前端框架或 CDN；每个数字、每张图都来自下面那套 `qltwin` 引擎（与命令行同一个 `--out` 目录），不是另写一套。
+界面只监听本机、不连外网、不引任何前端框架或 CDN。
 
 ```bash
 qltwin ui --out outputs                          # 起服务 + 自动开浏览器；Ctrl+C 退出
@@ -65,7 +65,6 @@ qltwin ui --out outputs --port 8766 --no-open    # 换端口 / 不自动开浏�
 几点说明：
 
 - 界面自己的运行产物落在 `outputs/ui/`（`ui/link/`、`ui/qubit/`、`ui/workflow/`、`ui/tamper/`），不覆盖命令行写在 `outputs/` 根下的图与报告；总览的「最近运行」同时列这两处。
-- 界面是单用户本机工具：只绑 `127.0.0.1`，没有登录；`/files/` 与 `?path=` 都做了输出目录越界拦截（`..` 之类一律 404/400）。
 - 参数在进引擎前会做物理范围夹紧：比如 Rabi 驱动幅度偏离 12–24 MHz 时脉宽窗自动放宽到约 2.5 个周期；T2\* 不会超过 1.98·T1（否则纯退相位为负），被夹住时页面顶部会给提示。
 - 界面依赖 `markdown`（把报告转成 HTML），已写进 `pyproject.toml` 与 `requirements.txt`；老环境请重跑一次 `pip install -e ".[dev]"`。
 - 后端是 Python 标准库 `ThreadingHTTPServer` + JSON API（`webui.py`），前端是 `src/qltwin/web/` 下三个原生文件（`index.html` / `app.js` / `style.css`），重计算放后台线程、前端轮询，所以测试台能看到事件一条条长出来。
@@ -88,7 +87,7 @@ qltwin ui --out outputs --port 8766 --no-open    # 换端口 / 不自动开浏�
 | `figures/readout_iq.png` `readout_fidelity.png` | 色散读出 IQ 平面指针态与单次判别；保真度 vs 腔内平均光子数 n̄ |
 | `figures/<run_id>_s21_fit.png` `_power_ramp.png` | 三个闭环场景各自的 S21 拟合图与功率爬坡/联锁图（含阈值线与触发点） |
 
-**报告 / 审计 / 轨迹（异常反射联锁日志在这里）**
+**报告 / 审计 / 轨迹（异常反射联锁日志等产物）**
 
 | 文件 | 说明 |
 |---|---|
@@ -212,7 +211,7 @@ qubit-link-twin/
 | `P_FORWARD_SAMPLE` | ≤ −45 dBm | 样品面前向功率上限（≈ 1.26 mV_rms@50Ω、3.2×10⁻⁸ W）：防止冷端结/腔被加热的保守硬上限 |
 | `P_REFLECTED_SAMPLE` | ≤ −55 dBm | 样品面反射功率上限（≈ 0.40 mV_rms@50Ω）：比前向低 10 dB 的更紧防线 |
 
-- 这些是**工程政策值**，不是从某个标准抄来的；器件规格不同就在 `default_config.json` 的 `limits` 里改，代码不用动。真实台架必须配合硬件联锁/限幅器，软件联锁只是第二道防线。
+- 这些是**工程政策值**，器件规格不同就在 `default_config.json` 的 `limits` 里改，代码不用动。真实台架必须配合硬件联锁/限幅器，软件联锁只是第二道防线。
 - 判定是**确定性**的：`value > limit` 即违规，`NaN` 视为违规（fail-safe），没有随机成分。
 - 联锁闭环五步：记 `interlock_triggered` → 下发 `OUTP:INT:TRIP`（功率归最小、关输出、锁存）→ **回读**状态/输出/功率并校验 → 记录 `interlock_latched` → **再试一次加功率**，必须收到 `-222` 拒绝（`power_change_refused`）才结束；若没锁住或居然能加功率，分别记 `interlock_latch_failed` / `interlock_bypass_detected` 并抛 `SafetyViolation`。锁存不自动恢复。
 - 在当前默认场景里，**反射限比前向限先触发**（标称腔过耦合，谐振时 \|S11\|≈0.954，反射只比前向低 0.41 dB，而反射限紧 10 dB）；谐振腔失谐后 \|S11\| 降到 0.12 左右，反射大降，于是改为前向限先触发 —— 两个场景正好各触发一条规则。
