@@ -199,3 +199,47 @@ def test_amplifier_gain(freq):
     a = amplifier(freq, "amp", gain_db=40.0)
     assert s_db(a.s[0, 1, 0]) == pytest.approx(40.0, abs=1e-9)
     assert s_db(a.s[0, 0, 1]) == pytest.approx(-45.0, abs=1e-9)
+
+
+def test_amplifier_compression_point_and_default_off(freq):
+    from qltwin.skrf_link import amplifier, amplifier_compression_db
+    # 默认关闭：不给新参数时与显式 None 逐位一致，S21 仍是小信号增益 40 dB
+    off = amplifier(freq, "amp", gain_db=40.0)
+    none = amplifier(freq, "amp", gain_db=40.0, p1db_dbm=None, input_power_dbm=None)
+    assert np.array_equal(off.s, none.s)
+    # 输出 1 dB 压缩点 10 dBm、小信号增益 40 dB → 输入压缩点 = 10 − 40 + 1 = −29 dBm
+    a1 = amplifier(freq, "amp", gain_db=40.0, p1db_dbm=10.0, input_power_dbm=-29.0)
+    assert s_db(a1.s[0, 1, 0]) == pytest.approx(39.0, abs=1e-9)
+    assert amplifier_compression_db(40.0, -29.0, 10.0) == pytest.approx(1.0, abs=1e-9)
+    # 远低于压缩点：压缩量可忽略，仍约 40 dB
+    low = amplifier(freq, "amp", gain_db=40.0, p1db_dbm=10.0, input_power_dbm=-80.0)
+    assert s_db(low.s[0, 1, 0]) == pytest.approx(40.0, abs=1e-3)
+    # 深压缩：输出功率单调上升并趋于饱和（p1db + 6.87 dBm），不会超过它
+    pins = [-20.0, -10.0, 0.0, 10.0]
+    pouts = [p + s_db(amplifier(freq, "amp", gain_db=40.0, p1db_dbm=10.0,
+                                input_power_dbm=p).s[0, 1, 0]) for p in pins]
+    assert all(b > a for a, b in zip(pouts, pouts[1:]))
+    assert all(p < 10.0 + 6.87 for p in pouts)
+    assert pouts[-1] == pytest.approx(10.0 + 6.87, abs=0.02)
+    # 参数必须成对给出
+    with pytest.raises(ValueError):
+        amplifier(freq, "amp", p1db_dbm=10.0)
+    with pytest.raises(ValueError):
+        amplifier(freq, "amp", input_power_dbm=-30.0)
+
+
+def test_amplifier_compression_in_readout_chain(cfg, freq):
+    from qltwin.config import apply_overrides
+    from qltwin.skrf_link import amplifier, amplifier_compression_db
+    base = build_readout_chain(freq, cfg).waves(0.0)
+    # 默认配置里室温放大器（readout.output 最后一项）不改：整链 S21 与基线一致
+    out_specs = cfg["chains"]["readout"]["output"]
+    assert out_specs[-1]["name"] == "room_amp" and "p1db_dbm" not in out_specs[-1]
+    # 给室温放大器加压缩参数（插损端已把大信号压到 0 dBm 附近，深压缩）
+    patch = {"readout": {f"output.{len(out_specs) - 1}": {
+        "p1db_dbm": 10.0, "input_power_dbm": 0.0}}}
+    comp = build_readout_chain(freq, apply_overrides(cfg, patch)).waves(0.0)
+    drop = amplifier_compression_db(30.0, 0.0, 10.0)
+    assert drop > 1.0
+    ratio = np.abs(comp.s21) / np.abs(base.s21)
+    assert np.allclose(ratio, 10.0 ** (-drop / 20.0), rtol=1e-9)

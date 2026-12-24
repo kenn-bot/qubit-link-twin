@@ -24,7 +24,7 @@ C0 = 299_792_458.0
 __all__ = [
     "C0", "Component", "WaveResult", "Chain",
     "make_freq", "lossy_cable", "attenuator", "connector", "series_inductance",
-    "shunt_capacitance", "circulator", "isolator", "amplifier", "hanger_resonator",
+    "shunt_capacitance", "circulator", "isolator", "amplifier", "amplifier_compression_db", "hanger_resonator",
     "thru", "open_load", "matched_load", "capacitive_load", "s_db", "vswr_from_gamma", "gamma_from_vswr",
 ]
 
@@ -213,6 +213,25 @@ def isolator(
     return out
 
 
+def amplifier_compression_db(gain_db: float, input_power_dbm: float, p1db_dbm: float) -> float:
+    """放大器在大信号下的增益压缩量（dB，≥ 0）。
+
+    ``p1db_dbm`` 是**输出端** 1 dB 压缩点：小信号输出功率打到 ``p1db_dbm + 1`` 时，
+    实际输出正好等于 ``p1db_dbm``。用平滑饱和模型（输入功率 P_in，dBm）::
+
+        y = P_in + gain_db                      （小信号输出功率）
+        drop = 10·log10(1 + (10^0.1 − 1)·10^(y − p1db − 1)/10)
+        P_out = y − drop                        → 高驱动下单调趋于 p1db + 6.87 dBm
+
+    ``P_in ≪ p1db − gain`` 时 drop → 0；drop 随 P_in 单调增大但永不超过饱和值。
+    这只是幅度-幅度（AM-AM）压缩，不含相位失真（AM-PM）。
+    """
+    y = float(input_power_dbm) + float(gain_db)
+    expo = float(np.clip((y - float(p1db_dbm) - 1.0) / 10.0, -300.0, 300.0))
+    k = 10.0 ** 0.1 - 1.0
+    return float(10.0 * np.log10(1.0 + k * 10.0 ** expo))
+
+
 def amplifier(
     freq: rf.Frequency,
     name: str,
@@ -221,16 +240,29 @@ def amplifier(
     s11_db: float = -20.0,
     s22_db: float = -20.0,
     s12_db: float = -45.0,
+    p1db_dbm: float | None = None,
+    input_power_dbm: float | None = None,
     z0: float = 50.0,
 ) -> rf.Network:
     """放大器的小信号 S 参数模型（含反向隔离 s12）。
 
     只用于**链路增益/功率**预算；噪声系数 ``noise_figure_db`` 仅作记录字段，
     本模型不做噪声相关计算（那需要相关矩阵，见 docs/仿真与简化清单.md）。
+
+    可选的增益压缩（**默认关闭**，两个参数都不给时与纯小信号模型逐位一致）：
+
+    * ``p1db_dbm``      : 输出端 1 dB 压缩点（dBm）。
+    * ``input_power_dbm``: 该放大器输入口的驱动功率（dBm），S21 按
+      :func:`amplifier_compression_db` 的压缩量下调；本模型不自行推算到达放大器的功率。
     """
+    if (p1db_dbm is None) != (input_power_dbm is None):
+        raise ValueError("p1db_dbm 与 input_power_dbm 必须同时给出（或都不给）")
+    gain_eff_db = gain_db
+    if p1db_dbm is not None and input_power_dbm is not None:
+        gain_eff_db = gain_db - amplifier_compression_db(gain_db, input_power_dbm, p1db_dbm)
     n = len(freq.f)
     s = np.zeros((n, 2, 2), dtype=complex)
-    s[:, 1, 0] = 10.0 ** (gain_db / 20.0)
+    s[:, 1, 0] = 10.0 ** (gain_eff_db / 20.0)
     s[:, 0, 1] = 10.0 ** (s12_db / 20.0)
     s[:, 0, 0] = -10.0 ** (s11_db / 20.0)
     s[:, 1, 1] = -10.0 ** (s22_db / 20.0)

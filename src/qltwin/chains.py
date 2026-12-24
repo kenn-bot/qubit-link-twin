@@ -45,7 +45,10 @@ def build_component(freq: rf.Frequency, spec: dict, cable_defaults: dict | None 
     elif kind == "isolator":
         net = isolator(freq, name, spec.get("insertion_loss_db", 0.3), spec.get("isolation_db", 20.0))
     elif kind == "amplifier":
-        net = amplifier(freq, name, spec.get("gain_db", 40.0), spec.get("noise_figure_db", 4.0))
+        net = amplifier(
+            freq, name, spec.get("gain_db", 40.0), spec.get("noise_figure_db", 4.0),
+            p1db_dbm=spec.get("p1db_dbm"), input_power_dbm=spec.get("input_power_dbm"),
+        )
     elif kind == "resonator":
         rp = resonator_params or {}
         net = hanger_resonator(freq, name, rp["fr_hz"], rp["qi"], rp["qc"])
