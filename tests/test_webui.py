@@ -222,7 +222,8 @@ def test_http_static_and_overview(live):
     base = live["base"]
     st, ct, html = _get(base, "/")
     assert st == 200 and "text/html" in ct and b"QLTwin" in html and "闭环测试台".encode() in html
-    assert b"chain-strip" in html and b"lab-cond" in html and b"lk-roconn" in html and b"qb-effect" in html
+    assert b"chain-strip" in html and b"lab-cond" in html and b"lk-roconn" in html and b"qb-nbar" in html and b"lk-vswr-note" in html
+    assert b"page-sub" not in html and b"qb-effect" not in html and b"lk-effect" not in html
     st, ct, js = _get(base, "/app.js")
     assert "javascript" in ct and b"startLab" in js and b"setBench" in js
     st, ct, css = _get(base, "/style.css")
