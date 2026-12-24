@@ -1,0 +1,13 @@
+{
+  "run_id": "connector_fault-20261222T162506Z",
+  "report_sha256": "786634e84bcf50e080f8a0695229491743defe7a484b0d4bd3a5378bf22c321e",
+  "report_json_sha256": "1c1cf24d0469c704e3e4fd6a524391fd37c6055276a09756d89de941446c6a65",
+  "audit_path": "outputs\\audit\\connector_fault-20261222T162506Z.jsonl",
+  "audit_verify": {
+    "ok": true,
+    "n": 9,
+    "first_bad_seq": null,
+    "reason": "ok",
+    "last_hash": "5c9a9d2ab05ee38cd6593f761b2cb6a3c3a9419716046c9bbacf9d2cd4a841eb"
+  }
+}

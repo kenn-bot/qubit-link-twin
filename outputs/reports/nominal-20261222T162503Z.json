@@ -1,9 +1,9 @@
 {
   "scenario": "nominal",
   "description": "健康链路：谐振腔在 7.000 GHz，连接器正常",
-  "run_id": "nominal-20261220T122103Z",
-  "started_at": "2026-12-20T12:21:03.286+00:00",
-  "finished_at": "2026-12-20T12:21:03.330+00:00",
+  "run_id": "nominal-20261222T162503Z",
+  "started_at": "2026-12-22T16:25:03.858+00:00",
+  "finished_at": "2026-12-22T16:25:03.991+00:00",
   "instrument_idn": "QLTWIN,MOCK-VNA-1,00000001,0.1.0",
   "f_op_hz": 7000000000.0,
   "limits": {
@@ -70,6 +70,14 @@
       "target": "收敛",
       "message": "nfev = 13",
       "display": "是"
+    },
+    {
+      "criterion": "读出保真度（色散读出快检）",
+      "ok": true,
+      "value": 0.918675,
+      "target": "≥ 0.85",
+      "message": "拟合 κ/2π = 2.937 MHz、χ/2π = -0.545 MHz（g/2π = 100 MHz，n̄ = 8）→ 单次读出保真度 0.919",
+      "display": "0.919"
     }
   ],
   "overall_pass": true,
@@ -622,19 +630,19 @@
     "state": "TRIPPED"
   },
   "trip_step_index": 38,
-  "audit_path": "outputs\\audit\\nominal-20261220T122103Z.jsonl",
+  "audit_path": "outputs\\audit\\nominal-20261222T162503Z.jsonl",
   "audit_verify": {
     "ok": true,
     "n": 52,
     "first_bad_seq": null,
     "reason": "ok",
-    "last_hash": "c69611c826da2d0df3855d93bf11e7652a8fce6374db23ceefed12d63b2e2c3e"
+    "last_hash": "1b61b05c7a605c3f58ace7b8e89ae44fe9cb97ef6f09a08491ebcb900a1740da"
   },
   "figures": {
-    "s21_fit": "outputs\\figures\\nominal-20261220T122103Z_s21_fit.png",
-    "power_ramp": "outputs\\figures\\nominal-20261220T122103Z_power_ramp.png"
+    "s21_fit": "outputs\\figures\\nominal-20261222T162503Z_s21_fit.png",
+    "power_ramp": "outputs\\figures\\nominal-20261222T162503Z_power_ramp.png"
   },
-  "report_path": "outputs\\reports\\nominal-20261220T122103Z.md",
-  "scpi_trace": "outputs\\traces\\nominal-20261220T122103Z.scpi.jsonl",
+  "report_path": "outputs\\reports\\nominal-20261222T162503Z.md",
+  "scpi_trace": "outputs\\traces\\nominal-20261222T162503Z.scpi.jsonl",
   "scpi_commands": 181
 }

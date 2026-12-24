@@ -1,9 +1,9 @@
 {
   "scenario": "connector_fault",
   "description": "源端口连接器劣化：VSWR 2.0（松动/压伤）",
-  "run_id": "connector_fault-20261220T122104Z",
-  "started_at": "2026-12-20T12:21:04.283+00:00",
-  "finished_at": "2026-12-20T12:21:04.305+00:00",
+  "run_id": "connector_fault-20261222T162506Z",
+  "started_at": "2026-12-22T16:25:06.395+00:00",
+  "finished_at": "2026-12-22T16:25:06.432+00:00",
   "instrument_idn": "QLTWIN,MOCK-VNA-1,00000001,0.1.0",
   "f_op_hz": 7000000000.0,
   "limits": {
@@ -95,16 +95,16 @@
     "state": "TRIPPED"
   },
   "trip_step_index": null,
-  "audit_path": "outputs\\audit\\connector_fault-20261220T122104Z.jsonl",
+  "audit_path": "outputs\\audit\\connector_fault-20261222T162506Z.jsonl",
   "audit_verify": {
     "ok": true,
     "n": 9,
     "first_bad_seq": null,
     "reason": "ok",
-    "last_hash": "fafb10df02e42f36ebbdc94e25c3aecbca0bc5f3aca473c9db4a2a2f3905fbd6"
+    "last_hash": "5c9a9d2ab05ee38cd6593f761b2cb6a3c3a9419716046c9bbacf9d2cd4a841eb"
   },
   "figures": {},
-  "report_path": "outputs\\reports\\connector_fault-20261220T122104Z.md",
-  "scpi_trace": "outputs\\traces\\connector_fault-20261220T122104Z.scpi.jsonl",
+  "report_path": "outputs\\reports\\connector_fault-20261222T162506Z.md",
+  "scpi_trace": "outputs\\traces\\connector_fault-20261222T162506Z.scpi.jsonl",
   "scpi_commands": 17
 }

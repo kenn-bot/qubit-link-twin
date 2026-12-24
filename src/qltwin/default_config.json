@@ -118,7 +118,9 @@
     "fr_tolerance_hz": 1.0e6,
     "min_notch_depth_db": 10.0,
     "qi_min": 10000.0,
-    "fit_rms_max_db": 0.5
+    "fit_rms_max_db": 0.5,
+    "min_readout_fidelity": 0.85,
+    "comment": "判合格规格：前 5 条判谐振腔拟合结果，min_readout_fidelity 判色散读出快检（拟合 κ + 比特模型算单次读出保真度）"
   },
   "ramp": {
     "start_dbm": -30.0,

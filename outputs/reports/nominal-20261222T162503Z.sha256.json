@@ -1,0 +1,13 @@
+{
+  "run_id": "nominal-20261222T162503Z",
+  "report_sha256": "01726dfee2fac408eab882070333bef1ba3438df5da02e8d24f9c91378a9f114",
+  "report_json_sha256": "9e895a737547aaecdb938261a9e00048391162319e298d0143bca8a2dedaf0d0",
+  "audit_path": "outputs\\audit\\nominal-20261222T162503Z.jsonl",
+  "audit_verify": {
+    "ok": true,
+    "n": 52,
+    "first_bad_seq": null,
+    "reason": "ok",
+    "last_hash": "1b61b05c7a605c3f58ace7b8e89ae44fe9cb97ef6f09a08491ebcb900a1740da"
+  }
+}

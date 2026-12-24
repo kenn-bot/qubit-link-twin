@@ -1,0 +1,13 @@
+{
+  "run_id": "detuned-20261222T162505Z",
+  "report_sha256": "cda9f29de97c461782a71aa422e55588b9c1a545e549e644239bfa2cba537ee1",
+  "report_json_sha256": "9ad1ca9f655a3d93b4994014a05f6179072813cebeaecca0e687b0961b54a56e",
+  "audit_path": "outputs\\audit\\detuned-20261222T162505Z.jsonl",
+  "audit_verify": {
+    "ok": true,
+    "n": 61,
+    "first_bad_seq": null,
+    "reason": "ok",
+    "last_hash": "b0bfa46288722112fe9a430c0f18f7f336b24c01b771ff72683bf204c7c57058"
+  }
+}

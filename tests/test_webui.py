@@ -19,8 +19,8 @@ import pytest
 
 from qltwin.config import load_config
 from qltwin.webui import (
-    AppState, build_link_request, build_qubit_request, build_workflow_request,
-    make_server, slim_run,
+    AppState, build_link_request, build_qubit_request, build_workflow_request, default_bench,
+    make_server, slim_run, workflow_conditions,
 )
 
 
@@ -53,15 +53,26 @@ def cfg():
 
 
 def test_link_request_clamps_and_builds_xy_cases(cfg):
-    cfg2, xy, eff = build_link_request(cfg, {"fr_ghz": 99, "connector_vswr": 0.2, "adapter_pf": 0.01, "bond_nh": 99})
-    assert eff == {"fr_ghz": 7.1, "connector_vswr": 1.0, "adapter_pf": 0.05, "bond_nh": 5.0}
-    assert cfg2["resonator"]["fr_hz"] == pytest.approx(7.1e9)
+    cfg2, xy, eff = build_link_request(cfg, {
+        "fr_ghz": 99, "ro_connector_vswr": 9, "xy_connector_vswr": 0.2, "xy_adapter_pf": 0.01, "xy_bond_nh": 99,
+    })
+    assert eff == {"readout": {"fr_ghz": 7.05, "connector_vswr": 3.0},
+                   "xy": {"connector_vswr": 1.0, "adapter_pf": 0.05, "bond_nh": 5.0}}
+    assert cfg2["resonator"]["fr_hz"] == pytest.approx(7.05e9)
+    # 读出链源端口连接器（room_port_connector）被改，原配置不动
+    assert cfg2["chains"]["readout"]["input"][1]["name"] == "room_port_connector"
+    assert cfg2["chains"]["readout"]["input"][1]["vswr"] == 3.0
     assert list(xy)[0] == "nominal" and len(xy) == 4
     assert xy["connector VSWR 1.00"]["xy"]["input.1"]["vswr"] == 1.0
     assert xy["adapter 0.05 pF shunt"]["xy"]["input.1"]["capacitance_ff"] == pytest.approx(50.0)
     assert xy["5.00 nH bond wire"]["xy"]["input.10"]["inductance_nh"] == 5.0
-    # 不改原配置
-    assert cfg["resonator"]["fr_hz"] == 7.0e9
+    assert cfg["resonator"]["fr_hz"] == 7.0e9 and cfg["chains"]["readout"]["input"][1]["vswr"] == 1.0
+    # 台架红线（lab 里改的 vswr_source_max）传进来 → 链路图 VSWR 红线跟着走
+    cfg3, _, _ = build_link_request(cfg, {"fr_ghz": 7.0}, limits={"vswr_source_max": 1.2})
+    assert cfg3["limits"]["vswr_source_max"] == 1.2 and cfg["limits"]["vswr_source_max"] == 1.5
+    # 下限：fr 不能低于 6.95 GHz（与测试台 −50 MHz 的失谐范围一一对应）
+    _, _, eff4 = build_link_request(cfg, {"fr_ghz": 1.0, "ro_connector_vswr": 0.1})
+    assert eff4["readout"] == {"fr_ghz": 6.95, "connector_vswr": 1.0}
 
 
 def test_qubit_request_clamps_and_rabi_window(cfg):
@@ -85,29 +96,65 @@ def test_qubit_request_clamps_and_rabi_window(cfg):
     # 越过物理约束 T2* ≤ 2·T1 时被夹住并给出说明（API 直传才可能触发；滑块范围本身不会）
     cfg5, eff5, notes5 = build_qubit_request(cfg, {"t1_us": 30.0, "t2star_us": 3.0})
     assert eff5["t2star_us"] <= 1.98 * eff5["t1_us"] + 1e-9 and notes5 == []
+    # 色散位移用台架状态里的读出腔频率（而不是配置默认的 7.0 GHz），原配置不动
+    cfg6, eff6, _ = build_qubit_request(cfg, {}, readout_fr_hz=7.02e9)
+    assert cfg6["resonator"]["fr_hz"] == pytest.approx(7.02e9)
+    assert eff6["readout_fr_hz"] == pytest.approx(7.02e9) and eff6["g_mhz"] == 100.0 and eff6["nbar_demo"] == 8.0
+    assert cfg["resonator"]["fr_hz"] == 7.0e9
 
 
-def test_workflow_request_naming_and_overrides(cfg):
+def _bench(fr_ghz: float = 7.0, conn: float = 1.0, g: float = 100.0, nbar: float = 8.0,
+           limits: dict | None = None, ramp: dict | None = None) -> dict:
+    b = default_bench(load_config())
+    b["readout"] = {"fr_hz": fr_ghz * 1e9, "connector_vswr": conn}
+    b["qubit_readout"] = {"g_mhz": g, "nbar_demo": nbar}
+    if limits:
+        b["workflow"]["limits"].update(limits)
+    if ramp:
+        b["workflow"]["ramp"].update(ramp)
+    return b
+
+
+def test_workflow_conditions_derive_from_bench(cfg):
+    assert workflow_conditions(cfg, _bench())["scenario"] == "nominal"
+    c = workflow_conditions(cfg, _bench(fr_ghz=7.012))
+    assert c["scenario"] == "detuned" and c["detune_mhz"] == pytest.approx(12.0) and c["scenario_cn"] == "谐振腔失谐"
+    c = workflow_conditions(cfg, _bench(conn=2.0))
+    assert c["scenario"] == "connector_fault" and c["connector_vswr"] == 2.0 and c["detune_mhz"] == 0.0
+    c = workflow_conditions(cfg, _bench(fr_ghz=6.9925, conn=1.8))
+    assert c["scenario"] == "mixed_fault" and c["detune_mhz"] == pytest.approx(-7.5) and c["scenario_cn"] == "组合故障"
+    # 频率差小于 0.5 Hz（数值抖动）不算失谐；连接器 1.0005 以内算正常
+    c = workflow_conditions(cfg, {"readout": {"fr_hz": 7.0e9 + 0.1, "connector_vswr": 1.0004}})
+    assert c["scenario"] == "nominal"
+
+
+def test_workflow_request_from_bench_naming_and_overrides(cfg):
     now = datetime(2026, 12, 21, 6, 0, 0, tzinfo=timezone.utc)
 
-    c, sc, desc, rid, eff = build_workflow_request(cfg, {"detune_mhz": 0, "connector_vswr": 1.0}, now=now)
+    c, sc, desc, rid, eff = build_workflow_request(cfg, {}, _bench(), now=now)
     assert sc == "nominal" and rid.startswith("nominal-20261221T060000Z-")
     assert c["scenarios"]["nominal"]["overrides"] == {}
+    assert "继承自台架状态" in desc
     assert c["limits"]["vswr_source_max"] == 1.5 and c["ramp"] == {"start_dbm": -30.0, "stop_dbm": 18.0, "step_db": 1.0}
+    assert eff["detune_mhz"] == 0.0 and eff["connector_vswr"] == 1.0 and eff["f_target_hz"] == 7.0e9
 
-    c, sc, desc, rid, eff = build_workflow_request(cfg, {"detune_mhz": 12, "connector_vswr": 1.0}, now=now)
+    # 链路仿真把读出腔调到 7.012 GHz → 测试台失谐 +12 MHz
+    c, sc, desc, rid, eff = build_workflow_request(cfg, {}, _bench(fr_ghz=7.012), now=now)
     assert sc == "detuned" and "12.0 MHz" in desc
     assert c["scenarios"]["detuned"]["overrides"]["resonator"]["fr_hz"] == pytest.approx(7.012e9)
     assert "readout" not in c["scenarios"]["detuned"]["overrides"]
+    assert eff["detune_mhz"] == pytest.approx(12.0)
 
-    c, sc, desc, rid, eff = build_workflow_request(cfg, {"connector_vswr": 2.0}, now=now)
+    # 链路仿真把读出链连接器弄坏（VSWR 2.0）→ 测试台连接器故障
+    c, sc, desc, rid, eff = build_workflow_request(cfg, {}, _bench(conn=2.0), now=now)
     assert sc == "connector_fault" and "VSWR 2.00" in desc
     assert c["scenarios"]["connector_fault"]["overrides"]["readout"]["input.1"]["vswr"] == 2.0
+    assert eff["connector_vswr"] == 2.0
 
+    # 台架里读出腔与连接器同时异常 → 组合故障；测试台旋钮（红线 / 爬坡）叠加上去
     c, sc, desc, rid, eff = build_workflow_request(cfg, {
-        "detune_mhz": -7.5, "connector_vswr": 1.8,
         "limits": {"vswr_source_max": 1.2}, "ramp": {"start_dbm": -20, "stop_dbm": 10, "step_db": 2},
-    }, now=now)
+    }, _bench(fr_ghz=6.9925, conn=1.8), now=now)
     assert sc == "mixed_fault" and "组合故障" in desc and "红线" in desc and "爬坡" in desc
     assert c["limits"]["vswr_source_max"] == 1.2
     assert c["ramp"] == {"start_dbm": -20.0, "stop_dbm": 10.0, "step_db": 2.0}
@@ -115,8 +162,17 @@ def test_workflow_request_naming_and_overrides(cfg):
     assert ov["resonator"]["fr_hz"] == pytest.approx(6.9925e9) and ov["readout"]["input.1"]["vswr"] == 1.8
     assert cfg["scenarios"]["nominal"]["overrides"] == {}       # 原配置未被污染
 
+    # 不传 params 时，测试台红线 / 爬坡取台架状态里上次的设置
+    c, sc, desc, _, eff = build_workflow_request(cfg, {}, _bench(limits={"vswr_source_max": 1.3},
+                                                                  ramp={"start_dbm": -25, "stop_dbm": 9, "step_db": 3}), now=now)
+    assert c["limits"]["vswr_source_max"] == 1.3 and c["ramp"] == {"start_dbm": -25.0, "stop_dbm": 9.0, "step_db": 3.0}
+
+    # 比特仿真的读出旋钮（g / n̄）进测试台配置 → 读出快检跟着变
+    c, _, _, _, _ = build_workflow_request(cfg, {}, _bench(g=40.0, nbar=12.0), now=now)
+    assert c["qubit"]["readout"]["g_mhz"] == 40.0 and c["qubit"]["readout"]["nbar_demo"] == 12.0
+
     # 档位过多时自动加大步长（最多约 120 档）
-    c, sc, desc, rid, eff = build_workflow_request(cfg, {"ramp": {"start_dbm": -45, "stop_dbm": 30, "step_db": 0.5}}, now=now)
+    c, sc, desc, rid, eff = build_workflow_request(cfg, {}, _bench(ramp={"start_dbm": -45, "stop_dbm": 30, "step_db": 0.5}), now=now)
     n = (c["ramp"]["stop_dbm"] - c["ramp"]["start_dbm"]) / c["ramp"]["step_db"]
     assert c["ramp"]["step_db"] > 0.5 and n <= 121.5
 
@@ -166,26 +222,42 @@ def test_http_static_and_overview(live):
     base = live["base"]
     st, ct, html = _get(base, "/")
     assert st == 200 and "text/html" in ct and b"QLTwin" in html and "闭环测试台".encode() in html
+    assert b"chain-strip" in html and b"lab-cond" in html and b"lk-roconn" in html and b"qb-effect" in html
     st, ct, js = _get(base, "/app.js")
-    assert "javascript" in ct and b"startLab" in js
+    assert "javascript" in ct and b"startLab" in js and b"setBench" in js
     st, ct, css = _get(base, "/style.css")
-    assert "text/css" in ct and b".stage" in css
+    assert "text/css" in ct and b".stage" in css and b".chain-strip" in css
+    b = _get_json(base, "/api/bench")
+    pv = b["preview"]
+    assert b["bench"]["readout"] == {"fr_hz": 7.0e9, "connector_vswr": 1.0}
+    assert b["conditions"]["scenario"] == "nominal" and b["conditions"]["detune_mhz"] == 0.0
+    assert pv["design"] is True and pv["ok"] is True and pv["min_fidelity"] == 0.85
+    assert pv["kappa_mhz"] == pytest.approx(2.94, abs=0.01) and 0.85 <= pv["fidelity"] <= 1.0
+    assert pv["chi_mhz"] < 0 and pv["g_mhz"] == 100.0 and pv["nbar"] == 8.0
     ov = _get_json(base, "/api/overview")
     d = ov["defaults"]
     assert d["workflow"]["limits"]["vswr_source_max"] == 1.5
     assert d["workflow"]["ramp"]["stop_dbm"] == 18.0
-    assert d["workflow"]["presets"]["detuned"]["detune_mhz"] == pytest.approx(12.0)
-    assert d["workflow"]["presets"]["connector_fault"]["connector_vswr"] == pytest.approx(2.0)
+    assert ov["bench"]["readout"] == {"fr_hz": 7.0e9, "connector_vswr": 1.0}
+    assert ov["bench"]["xy_demo"] == {"connector_vswr": 2.2, "adapter_pf": 0.5, "bond_nh": 4.0}
+    assert ov["bench"]["qubit_readout"] == {"g_mhz": 100.0, "nbar_demo": 8.0}
+    assert ov["bench"]["workflow"]["limits"]["vswr_source_max"] == 1.5
+    assert ov["conditions"]["scenario"] == "nominal" and ov["conditions"]["detune_mhz"] == 0.0
     assert {"nominal", "detuned", "connector_fault"}.issubset(ov["scenarios"])
     assert ov["version"] and ov["seed"] == 20261220
 
 
 def test_link_endpoint(live):
     base = live["base"]
-    d = _post_json(base, "/api/link", {"fr_ghz": 7.0, "connector_vswr": 2.2, "adapter_pf": 0.5, "bond_nh": 4.0})
+    d = _post_json(base, "/api/link", {"fr_ghz": 7.0, "ro_connector_vswr": 1.0,
+                                       "xy_connector_vswr": 2.2, "xy_adapter_pf": 0.5, "xy_bond_nh": 4.0})
     f = d["readout"]["fit"]
     assert f["fr_hz"] == pytest.approx(7.0e9, abs=2e4)
     assert d["readout"]["fit_error"]["fr_hz"] == pytest.approx(f["fr_hz"] - 7.0e9, abs=1e-3)
+    assert d["params"] == {"readout": {"fr_ghz": 7.0, "connector_vswr": 1.0},
+                           "xy": {"connector_vswr": 2.2, "adapter_pf": 0.5, "bond_nh": 4.0}}
+    assert d["bench"]["readout"] == {"fr_hz": 7.0e9, "connector_vswr": 1.0}
+    assert d["conditions"]["scenario"] == "nominal"
     labels = d["xy"]["labels"]
     assert len(labels) == 4 and "connector VSWR 2.20" in labels and "4.00 nH bond wire" in labels
     cases = d["xy"]["cases"]
@@ -197,26 +269,53 @@ def test_link_endpoint(live):
     assert d["elapsed_sec"] >= 0
     st, ct, png = _get(base, d["figures"]["s21"])
     assert st == 200 and png[:4] == b"\x89PNG"
-    # 改谐振腔真值 → 拟合应找回新的 fr
+
+    # 改谐振腔真值 → 拟合应找回新的 fr；台架状态与测试台条件（失谐）跟着变
     d2 = _post_json(base, "/api/link", {"fr_ghz": 7.012})
     assert d2["readout"]["fit"]["fr_hz"] == pytest.approx(7.012e9, abs=5e4)
+    assert d2["params"]["readout"]["connector_vswr"] == 1.0              # 没传的参数沿用手上台架状态
+    assert d2["params"]["xy"] == d["params"]["xy"]
+    assert d2["conditions"]["scenario"] == "detuned"
+    assert d2["conditions"]["detune_mhz"] == pytest.approx(12.0)
+    ov = _get_json(base, "/api/overview")
+    assert ov["bench"]["readout"] == {"fr_hz": 7.012e9, "connector_vswr": 1.0}
+
+    # 读出链源端连接器 VSWR 2.0 → 读出链带内 VSWR 抬升、测试台条件变连接器故障
+    d3 = _post_json(base, "/api/link", {"fr_ghz": 7.0, "ro_connector_vswr": 2.0})
+    assert d3["readout"]["vswr_source_max_over_band"] > 1.6
+    assert d3["conditions"]["scenario"] == "connector_fault"
+    assert d3["conditions"]["connector_vswr"] == 2.0
+
+    # 收尾：台架复位成正常链路
+    d4 = _post_json(base, "/api/link", {"fr_ghz": 7.0, "ro_connector_vswr": 1.0})
+    assert d4["conditions"]["scenario"] == "nominal"
+
+
+def _wait(base: str, job_id: str, timeout: float = 90.0) -> dict:
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        j = _get_json(base, "/api/jobs/" + job_id)
+        if j["state"] == "error":
+            raise AssertionError(j["error"])
+        if j["state"] == "done":
+            return j
+        time.sleep(0.1)
+    raise AssertionError("后台任务超时")
 
 
 def test_workflow_audit_report_flow(live):
     base = live["base"]
-    start = _post_json(base, "/api/workflow", {"detune_mhz": 0.0, "connector_vswr": 1.0})
+    start = _post_json(base, "/api/workflow", {})
     assert start["scenario"] == "nominal" and start["run_id"].startswith("nominal-")
-    job = None
-    t0 = time.time()
-    while time.time() - t0 < 90:
-        j = _get_json(base, "/api/jobs/" + start["job_id"])
-        if j["state"] in ("done", "error"):
-            job = j
-            break
-        time.sleep(0.1)
-    assert job is not None and job["state"] == "done", job
+    assert start["conditions"]["scenario"] == "nominal" and start["bench"]["readout"]["connector_vswr"] == 1.0
+    job = _wait(base, start["job_id"])
     r = job["result"]
     assert r["overall_pass"] is True and r["sweep_executed"] is True
+    crit = [j["criterion"] for j in r["judgements"]]
+    assert len(crit) == 6 and crit[-1].startswith("读出保真度")
+    fid_row = r["judgements"][-1]
+    assert fid_row["ok"] is True and 0.85 <= fid_row["value"] <= 1.0
+    assert "κ/2π" in fid_row["message"] and "n̄ = 8" in fid_row["message"]
     assert r["trip"] and r["trip"]["stage"].startswith("ramp[")
     assert r["audit_verify"]["ok"] is True and r["audit_verify"]["n"] >= 30
 
@@ -243,6 +342,7 @@ def test_workflow_audit_report_flow(live):
     # 报告渲染成 HTML，图片地址被改写到 /files/
     rep = _get_json(base, "/api/report?path=" + urllib.parse.quote(r["report_rel"]))
     assert "<table>" in rep["html"] and "安全联锁" in rep["html"] and "合格判定" in rep["html"]
+    assert "读出保真度" in rep["html"] and "色散读出快检" in rep["html"]
     assert "<img" in rep["html"] and "/files/ui/workflow/figures/" in rep["html"]
 
     # 审计清单 + 记录
@@ -269,35 +369,66 @@ def test_workflow_audit_report_flow(live):
     assert run["scope"] == "ui" and run["overall_pass"] is True and run["audit_rel"] == r["audit_rel"]
 
 
-def test_workflow_custom_params_change_outcome(live):
-    """自定义场景：失谐 + 更严的红线 → 应判不合格；连接器劣化 → 自检直接联锁。"""
+def test_coupling_link_qubit_to_workflow(live):
+    """紧扣：改链路仿真/比特仿真的台架参数 → 闭环测试台的条件与判定自动跟着变。"""
     base = live["base"]
+    state: AppState = live["state"]
 
-    def run(params: dict, timeout: float = 90.0) -> dict:
-        start = _post_json(base, "/api/workflow", params)
-        t0 = time.time()
-        while time.time() - t0 < timeout:
-            j = _get_json(base, "/api/jobs/" + start["job_id"])
-            if j["state"] == "error":
-                raise AssertionError(j["error"])
-            if j["state"] == "done":
-                return j
-            time.sleep(0.1)
-        raise AssertionError("workflow 超时")
+    def run(params: dict | None = None) -> dict:
+        return _wait(base, _post_json(base, "/api/workflow", params or {})["job_id"])
 
-    j1 = run({"detune_mhz": 12.0, "connector_vswr": 1.0})
-    r1 = j1["result"]
+    # ① 链路仿真：读出腔调到 7.012 GHz → 测试台不另填条件，自动按失谐 +12 MHz 测
+    _post_json(base, "/api/link", {"fr_ghz": 7.012, "ro_connector_vswr": 1.0})
+    start = _post_json(base, "/api/workflow", {})
+    assert start["scenario"] == "detuned" and start["effective"]["detune_mhz"] == pytest.approx(12.0)
+    assert start["conditions"]["scenario"] == "detuned"
+    r1 = _wait(base, start["job_id"])["result"]
     assert r1["scenario"] == "detuned" and r1["overall_pass"] is False and r1["sweep_executed"] is True
     assert r1["fit"]["fr_hz"] == pytest.approx(7.012e9, abs=5e4)
-    assert any(not j["ok"] for j in r1["judgements"])
+    bad = [j["criterion"] for j in r1["judgements"] if not j["ok"]]
+    assert bad and all("谐振中心频率" in b for b in bad)             # 失谐只挂频率这一条；读出快检仍合格
+    assert any(j["criterion"].startswith("读出保真度") and j["ok"] for j in r1["judgements"])
     assert r1["trip"] and r1["trip"]["stage"].startswith("ramp[")
 
-    j2 = run({"connector_vswr": 2.0})
+    # ② 链路仿真：读出链连接器 VSWR 2.0 → 测试台自检直接联锁，不扫频
+    _post_json(base, "/api/link", {"fr_ghz": 7.0, "ro_connector_vswr": 2.0})
+    start2 = _post_json(base, "/api/workflow", {})
+    assert start2["scenario"] == "connector_fault"
+    j2 = _wait(base, start2["job_id"])
     r2 = j2["result"]
     assert r2["scenario"] == "connector_fault" and r2["sweep_executed"] is False
     assert r2["trip"] and r2["trip"]["stage"] == "self_check"
     evs2 = [e["event"] for e in j2["events"]]
     assert "sweep_complete" not in evs2 and "power_change_refused" in evs2
+
+    # ③ 比特仿真：读出耦合 g/2π 降到 40 MHz（改台架状态，等价于比特页拉滑块）→ 谐振腔合格但读出保真度不合格
+    _post_json(base, "/api/link", {"fr_ghz": 7.0, "ro_connector_vswr": 1.0})
+    state._update_bench("qubit_readout", {"g_mhz": 40.0, "nbar_demo": 8.0})
+    j3 = run()
+    r3 = j3["result"]
+    assert r3["scenario"] == "nominal" and r3["sweep_executed"] is True
+    bad3 = [j["criterion"] for j in r3["judgements"] if not j["ok"]]
+    assert bad3 == ["读出保真度（色散读出快检）"] and r3["overall_pass"] is False
+    fid3 = r3["judgements"][-1]
+    assert fid3["value"] < 0.85 and "g/2π = 40 MHz" in fid3["message"]
+    assert any("读出保真度不足" in d for d in r3["diagnosis"])
+    assert any(e["event"] == "judgement" and not e["ok"] and "读出保真度" in e["digest"] for e in j3["events"])
+    assert r3["fit"]["fr_hz"] == pytest.approx(7.0e9, abs=2e4)      # 谐振腔本身（fr/Qi/残差）是通过的
+    state._update_bench("qubit_readout", {"g_mhz": 100.0, "nbar_demo": 8.0})
+
+    # ④ 测试台把红线收紧到 VSWR≤1.2 → 写回台架状态；链路仿真不传红线也继承它
+    _post_json(base, "/api/link", {"fr_ghz": 7.0, "ro_connector_vswr": 1.3})
+    start4 = _post_json(base, "/api/workflow", {"limits": {"vswr_source_max": 1.2}})
+    assert start4["bench"]["workflow"]["limits"]["vswr_source_max"] == 1.2
+    r4 = _wait(base, start4["job_id"])["result"]
+    assert r4["scenario"] == "connector_fault" and r4["trip"]["stage"] == "self_check"   # 1.3 > 1.2 红线
+    link5 = _post_json(base, "/api/link", {})                         # 空参数：全部沿用台架状态
+    assert link5["limits"]["vswr_source_max"] == 1.2 and link5["params"]["readout"]["connector_vswr"] == pytest.approx(1.3)
+
+    # 收尾：台架与测试台红线复位
+    _post_json(base, "/api/link", {"ro_connector_vswr": 1.0})
+    j6 = run({"limits": {"vswr_source_max": 1.5}})
+    assert j6["result"]["scenario"] == "nominal" and j6["result"]["overall_pass"] is True
 
 
 def test_path_traversal_blocked(live):

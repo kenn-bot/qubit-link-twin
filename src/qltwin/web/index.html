@@ -61,6 +61,7 @@
           <div class="node"><b>回到仪器</b>读出 S21</div>
         </div>
       </div>
+      <div class="chain-strip" data-active="overview"></div>
       <div class="kpi-row" id="ov-cards"></div>
       <div class="card">
         <div class="card-head"><h3>三个闭环剧本</h3><span class="hint">每个场景取最近一次运行</span></div>
@@ -74,13 +75,21 @@
 
     <!-- ================= 链路仿真 ================= -->
     <section class="page" id="page-link" hidden>
+      <div class="chain-strip" data-active="link"></div>
       <div class="split">
         <div class="card">
           <div class="card-head"><h3>参数</h3><span class="hint">改完点“重新仿真”</span></div>
+          <div class="group-label">读出链台架 <span>→ 写进台架状态，测试台沿用</span></div>
           <div class="field">
             <div class="field-top"><label for="lk-fr">读出腔中心频率 fr</label><span class="val"><output id="lk-fr-out">7.000</output> GHz</span></div>
-            <input type="range" id="lk-fr" data-out="lk-fr-out" data-digits="3" min="6.9" max="7.1" step="0.001" value="7.0">
+            <input type="range" id="lk-fr" data-out="lk-fr-out" data-digits="3" min="6.95" max="7.05" step="0.001" value="7.0">
           </div>
+          <div class="field">
+            <div class="field-top"><label for="lk-roconn">读出链源端连接器 VSWR</label><span class="val"><output id="lk-roconn-out">1.00</output></span></div>
+            <input type="range" id="lk-roconn" data-out="lk-roconn-out" data-digits="2" min="1" max="3" step="0.05" value="1">
+          </div>
+          <div class="note tight">这两个是“被测台架”的真实状态：闭环测试台的失谐（＝ fr − 7.000 GHz）与源端口连接器 VSWR 由它们直接决定。</div>
+          <div class="group-label">XY 驱动链失配演示 <span>只画图，不进闭环</span></div>
           <div class="field">
             <div class="field-top"><label for="lk-conn">室温连接器 VSWR</label><span class="val"><output id="lk-conn-out">2.20</output></span></div>
             <input type="range" id="lk-conn" data-out="lk-conn-out" data-digits="2" min="1" max="3" step="0.05" value="2.2">
@@ -95,7 +104,8 @@
           </div>
           <button id="lk-run" class="btn btn-primary btn-block">重新仿真</button>
           <div class="run-status" id="lk-status">准备中…</div>
-          <div class="note">可以试：把 fr 改到 7.012 GHz，看自动拟合还能不能找回谐振；把连接器 VSWR 拉到 2.2，看源端口反射功率从 −123 dBm 涨到约 −10 dBm；键合线失配在源端口看不见（被 60 dB 衰减链吃掉），但比特面的驻波会抬高。</div>
+          <div class="effect-box" id="lk-effect">—</div>
+          <div class="note">可以试：把 fr 改到 7.012 GHz，看自动拟合找回谐振，同时测试台条件变成「失谐 +12 MHz」；把读出链连接器 VSWR 拉到 2.0，源端口 VSWR 抬过 1.5 红线，闭环自检就会联锁。XY 链那三个滑块是失配演示：连接器 VSWR 2.2 时源端口反射功率从约 −123 dBm 涨到约 −10 dBm；键合线失配在源端口看不见（被 60 dB 衰减链吃掉），但比特面的驻波会抬高。</div>
         </div>
 
         <div class="stack">
@@ -103,13 +113,13 @@
           <div class="card">
             <div class="card-head"><h3>读出链 |S21| 与自动拟合</h3><span class="hint">全带 / 谐振 ±12 MHz 放大 / 残差</span></div>
             <img id="lk-fig-s21" class="fig" alt="读出链 S21 与拟合">
-            <div class="fig-cap">整链 S21 的复模型做 7 参数拟合：谐振中心 fr、内禀 Qi、耦合 Qc、线宽 κ、陷波深度与残差。</div>
+            <div class="fig-cap">整链 S21 的复模型做 7 参数拟合：谐振中心 fr、内禀 Qi、耦合 Qc、线宽 κ、陷波深度与残差。这里的读出腔 fr 与读出链连接器 VSWR 同时就是闭环测试台的台架条件。</div>
           </div>
           <div class="grid-2">
             <div class="card">
               <div class="card-head"><h3>XY 链源端口 VSWR</h3></div>
               <img id="lk-fig-vswr" class="fig" alt="XY 链 VSWR">
-              <div class="fig-cap">红线是 1.5 的联锁阈值；曲线顶到红线以上，就说明源端口看到明显失配。</div>
+              <div class="fig-cap">红线是源端口 VSWR 的联锁阈值（<span id="lk-vswr-note">≤ 1.50</span>，与闭环测试台同一条红线，在测试台「高级」里改）。曲线顶到红线以上，就说明源端口看到明显失配。</div>
             </div>
             <div class="card">
               <div class="card-head"><h3>源端口 |S11| (dB)</h3></div>
@@ -132,6 +142,7 @@
 
     <!-- ================= 比特仿真 ================= -->
     <section class="page" id="page-qubit" hidden>
+      <div class="chain-strip" data-active="qubit"></div>
       <div class="split">
         <div class="card">
           <div class="card-head"><h3>参数</h3><span class="hint">每次重算约 10 秒</span></div>
@@ -151,6 +162,7 @@
             <div class="field-top"><label for="qb-t2">退相干时间 T2*</label><span class="val"><output id="qb-t2-out">1.20</output> µs</span></div>
             <input type="range" id="qb-t2" data-out="qb-t2-out" data-digits="2" min="0.2" max="3" step="0.05" value="1.2">
           </div>
+          <div class="group-label">读出旋钮 <span>→ 写进台架状态，测试台读出快检沿用</span></div>
           <div class="field">
             <div class="field-top"><label for="qb-nbar">读出腔内平均光子数 n̄</label><span class="val"><output id="qb-nbar-out">8.0</output></span></div>
             <input type="range" id="qb-nbar" data-out="qb-nbar-out" data-digits="1" min="1" max="16" step="0.5" value="8">
@@ -161,7 +173,8 @@
           </div>
           <button id="qb-run" class="btn btn-primary btn-block">重新仿真</button>
           <div class="run-status" id="qb-status">准备中…</div>
-          <div class="note">参数范围已按物理约束限好（T1 30–150 µs、T2* 0.2–3 µs、n̄ 1–16）。Rabi 驱动幅度偏离 12–24 MHz 时，脉宽窗会自动放宽到约 2.5 个振荡周期，保证拟合可靠。试试：把 T1 调小，看 Ramsey 包络是否衰减得更快；把 g/2π 调小，看读出保真度掉下去。</div>
+          <div class="effect-box" id="qb-effect">—</div>
+          <div class="note">参数范围已按物理约束限好（T1 30–150 µs、T2* 0.2–3 µs、n̄ 1–16）。Rabi 驱动幅度偏离 12–24 MHz 时，脉宽窗会自动放宽到约 2.5 个振荡周期，保证拟合可靠。试试：把 T1 调小，看 Ramsey 包络是否衰减得更快；把 g/2π 调到 40 MHz，色散位移 χ 约缩小到 1/6，闭环测试台的读出保真度会掉到 0.85 红线以下。色散位移用的失谐 Δ 取的是台架状态里的读出腔 fr（与链路仿真同步）。</div>
         </div>
 
         <div class="stack">
@@ -208,29 +221,19 @@
 
     <!-- ================= 闭环测试台 ================= -->
     <section class="page" id="page-lab" hidden>
+      <div class="chain-strip" data-active="lab"></div>
       <div class="lab-grid">
         <div class="stack">
           <div class="card">
-            <div class="card-head"><h3>测试场景</h3></div>
-            <div class="seg" id="lab-preset">
-              <button data-preset="nominal" class="on">正常链路</button>
-              <button data-preset="detuned">谐振腔失谐</button>
-              <button data-preset="connector_fault">连接器劣化</button>
-              <button data-preset="custom">自定义</button>
+            <div class="card-head"><h3>台架条件</h3><span class="hint">自动继承，不用手填</span></div>
+            <div class="cond-grid" id="lab-cond"></div>
+            <div class="cond-links">
+              <button class="btn btn-sm" data-goto="#link">改链路台架 →</button>
+              <button class="btn btn-sm" data-goto="#qubit">改比特读出旋钮 →</button>
             </div>
-            <div class="preset-note" id="lab-preset-note">—</div>
-            <div id="lab-custom" hidden>
-              <div class="field">
-                <div class="field-top"><label for="lb-detune">读出腔失谐量</label><span class="val"><output id="lb-detune-out">0.0</output> MHz</span></div>
-                <input type="range" id="lb-detune" data-out="lb-detune-out" data-digits="1" min="-30" max="30" step="0.5" value="0">
-              </div>
-              <div class="field">
-                <div class="field-top"><label for="lb-conn">源端口连接器 VSWR</label><span class="val"><output id="lb-conn-out">1.00</output></span></div>
-                <input type="range" id="lb-conn" data-out="lb-conn-out" data-digits="2" min="1" max="3" step="0.05" value="1">
-              </div>
-            </div>
+            <div class="preset-note" id="lab-cond-note">—</div>
             <details class="adv">
-              <summary>高级：三条红线与功率爬坡</summary>
+              <summary>高级：三条红线与功率爬坡（也作用于链路图的 VSWR 红线）</summary>
               <div class="num-grid">
                 <div class="num-field"><label for="lb-lim-vswr">VSWR 上限</label><input class="num-in" id="lb-lim-vswr" type="number" step="0.01" min="1.05" max="3"></div>
                 <div class="num-field"><label for="lb-lim-fwd">前向红线 (dBm)</label><input class="num-in" id="lb-lim-fwd" type="number" step="1" min="-60" max="-30"></div>
@@ -239,9 +242,10 @@
                 <div class="num-field"><label for="lb-ramp-stop">爬坡终止 (dBm)</label><input class="num-in" id="lb-ramp-stop" type="number" step="1" min="0" max="30"></div>
                 <div class="num-field"><label for="lb-ramp-step">爬坡步长 (dB)</label><input class="num-in" id="lb-ramp-step" type="number" step="0.5" min="0.5" max="5"></div>
               </div>
+              <div class="note tight">这里改的红线 / 爬坡在下次测试时生效，并写回台架状态；链路仿真图上的 VSWR 红线读的是同一条。</div>
             </details>
             <button id="lab-run" class="btn btn-primary btn-block btn-lg">开始闭环测试</button>
-            <div class="run-status" id="lab-status">选好场景后点击开始。全程离线 mock 仪器，约 1 秒跑完；每一步都写进审计日志。</div>
+            <div class="run-status" id="lab-status">台架条件就绪后点击开始。全程离线 mock 仪器，约 1 秒跑完；每一步都写进审计日志。</div>
           </div>
           <div class="card">
             <div class="card-head"><h3>事件流 · 审计日志（实时）</h3><span class="hint" id="lab-ev-count">0 条</span></div>

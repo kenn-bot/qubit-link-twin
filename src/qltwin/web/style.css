@@ -133,6 +133,10 @@ select { cursor: pointer; }
 .kpi.warn { border-color: #f5d5ae; }
 .kpi.warn .v { color: var(--warn); }
 .kpi.accent .v { color: var(--accent-2); }
+/* 链路页一排 6 张 KPI：数值字号收一点，避免 "7.011994 GHz" 被拆成三行 */
+#lk-kpis { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+#lk-kpis .kpi { padding: 11px 10px; }
+#lk-kpis .kpi .v { font-size: 16px; white-space: nowrap; }
 
 /* ---------- 徽章 ---------- */
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: #f2f4f8; color: var(--ink-2); }
@@ -272,6 +276,48 @@ ol.diag { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); d
 
 .loading-box { display: flex; align-items: center; gap: 10px; background: var(--accent-soft); border: 1px solid #b7e3dc; color: var(--accent-2); border-radius: 11px; padding: 12px 14px; font-size: 13px; font-weight: 600; }
 
+/* ---------- 台架状态链条（链路 → 比特 → 闭环，三页共用） ---------- */
+.chain-strip { display: flex; align-items: stretch; gap: 6px; }
+.cc-node { flex: 1 1 0; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; padding: 9px 12px; box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s; }
+.cc-step { font-size: 11.5px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.cc-step b { color: var(--ink-2); font-weight: 600; }
+.cc-main { font-size: 13px; font-weight: 600; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.5; }
+.cc-sub { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; line-height: 1.5; overflow-wrap: anywhere; }
+.cc-node.hot { border-color: #f5d5ae; background: #fffbf5; }
+.cc-node.hot .cc-main { color: var(--warn); }
+.cc-node.okline { border-color: #bfe6d4; }
+.cc-node.badline { border-color: #f3c6c1; background: #fffafa; }
+.cc-node.badline .cc-main { color: var(--bad); }
+.cc-node.cur { box-shadow: 0 0 0 2px rgba(14, 147, 132, .26), var(--shadow); }
+.cc-arrow { align-self: center; color: #98a2b3; font-size: 15px; flex: 0 0 auto; }
+.cc-node[data-goto] { cursor: pointer; }
+.cc-node[data-goto]:hover { border-color: #cfd6e0; }
+
+/* ---------- 分组 / 联动提示 / 台架条件卡 ---------- */
+.group-label { font-size: 12px; font-weight: 700; color: var(--ink-2); margin: 4px 0 8px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.card-head + .group-label { border-top: none; padding-top: 0; margin-top: 0; }
+.group-label span { font-weight: 400; color: var(--ink-3); font-size: 11.5px; margin-left: 4px; }
+.note.tight { margin-top: 2px; margin-bottom: 4px; font-size: 11.5px; }
+.effect-box { margin-top: 10px; border: 1px solid #b7e3dc; background: var(--accent-soft); border-radius: 10px; padding: 9px 11px; font-size: 12.5px; color: #0b4f47; line-height: 1.65; }
+.effect-box.warn { border-color: #f5d5ae; background: var(--warn-soft); color: #7a3106; }
+.effect-box b { font-variant-numeric: tabular-nums; }
+.effect-box .btn-link { padding: 0 2px; }
+.cond-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 8px; margin-bottom: 10px; }
+.cond-item { background: #f8fafc; border: 1px solid var(--line-2); border-radius: 9px; padding: 6px 9px; min-width: 0; }
+.cond-item .k { font-size: 11px; color: var(--ink-3); line-height: 1.4; }
+.cond-item .v { font-size: 13px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.45; }
+.cond-item.hot { background: #fffbf5; border-color: #f5d5ae; }
+.cond-item.hot .v { color: var(--warn); }
+.cond-item.ok { background: var(--ok-soft); border-color: #bfe6d4; }
+.cond-item.ok .v { color: var(--ok); }
+.cond-item.bad { background: var(--bad-soft); border-color: #f3c6c1; }
+.cond-item.bad .v { color: var(--bad); }
+.cond-item.wide { grid-column: 1 / -1; }
+.cond-links { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.judge-note { margin-top: 8px; font-size: 12px; color: var(--ink-2); background: #f8fafc; border: 1px solid var(--line-2); border-radius: 9px; padding: 7px 10px; line-height: 1.6; overflow-wrap: anywhere; }
+.judge-note b { color: var(--ink); }
+.judge-note.bad { background: var(--bad-soft); border-color: #f3c6c1; }
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 1180px) {
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -293,6 +339,8 @@ ol.diag { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); d
   .md { padding: 16px 14px; }
   .chain-mini { flex-wrap: wrap; }
   .events { height: 320px; }
+  .chain-strip { flex-direction: column; gap: 4px; }
+  .cc-arrow { transform: rotate(90deg); align-self: flex-start; padding-left: 16px; line-height: 1; }
 }
 @media (max-width: 560px) {
   .grid-4 { grid-template-columns: minmax(0, 1fr); }

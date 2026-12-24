@@ -1,6 +1,7 @@
 """闭环工作流端到端测试：三个场景、回放一致性、确定性、报告与审计产物。"""
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -13,7 +14,7 @@ from qltwin.cli import main as cli_main
 from qltwin.config import load_config
 from qltwin.instruments import ReplayTransport
 from qltwin.safety import read_audit_log, verify_audit_log, verify_records
-from qltwin.workflow import run_test
+from qltwin.workflow import design_twin, diagnose, judge_resonance, readout_fidelity_check, run_test
 
 FIXED = datetime(2026, 12, 20, 12, 0, 0, tzinfo=timezone.utc)
 
@@ -207,6 +208,69 @@ def test_runs_are_deterministic(cfg, out_root):
     assert Path(r2.data_files["sweep_csv"]).read_bytes() == sweep1
     assert [s.to_dict() for s in r2.ramp_steps] == [s.to_dict() for s in r1.ramp_steps]
     assert r2.fit.to_dict() == r1.fit.to_dict()
+
+
+def test_readout_fidelity_check_follows_qubit_and_resonator(cfg):
+    """比特仿真参数（g / n̄）+ 拟合谐振腔参数（fr / κ）→ 读出保真度快检。"""
+    fit = design_twin(cfg)
+    rc = readout_fidelity_check(fit, cfg)
+    assert rc["kappa_mhz"] == pytest.approx(fit.kappa_hz / 1e6)
+    assert rc["chi_mhz"] < 0 and rc["fidelity"] == pytest.approx(0.918, abs=0.01) and rc["fidelity"] >= 0.85
+    rows = judge_resonance(fit, cfg)
+    assert len(rows) == 6 and rows[-1].criterion.startswith("读出保真度") and rows[-1].ok
+
+    # 降 g 到 40 MHz → |χ| 约按 g² 缩小（≈1/6）→ 保真度掉到 0.85 以下，其余 5 条仍合格
+    c_low = copy.deepcopy(cfg)
+    c_low["qubit"]["readout"]["g_mhz"] = 40.0
+    rc_low = readout_fidelity_check(fit, c_low)
+    assert abs(rc_low["chi_mhz"]) < 0.25 * abs(rc["chi_mhz"])
+    rows_low = judge_resonance(fit, c_low)
+    assert all(r.ok for r in rows_low[:-1]) and rows_low[-1].ok is False and rows_low[-1].value < 0.85
+    diag = diagnose(fit, rows_low, c_low, 7.0e9)
+    assert any("读出保真度不足" in m and "g/2π = 40 MHz" in m for m in diag)
+
+    # 读出光子数 n̄ 也进保真度：光子太少区分不开，太多更好读
+    c_lo = copy.deepcopy(cfg)
+    c_lo["qubit"]["readout"]["nbar_demo"] = 4.0
+    assert readout_fidelity_check(fit, c_lo)["fidelity"] < rc["fidelity"] < 1.0
+    c_hi = copy.deepcopy(cfg)
+    c_hi["qubit"]["readout"]["nbar_demo"] = 16.0
+    assert readout_fidelity_check(fit, c_hi)["fidelity"] > rc["fidelity"]
+
+    # 谐振腔失谐（拟合到 7.012 GHz）→ 失谐 Δ 变大 → |χ| 变小（用的是拟合 fr，不是配置真值）
+    c_det = copy.deepcopy(cfg)
+    c_det["resonator"]["fr_hz"] = 7.012e9
+    rc_det = readout_fidelity_check(design_twin(c_det), cfg)
+    assert rc_det["fr_hz"] == pytest.approx(7.012e9) and abs(rc_det["chi_mhz"]) < abs(rc["chi_mhz"])
+
+    # 没有 min_readout_fidelity 规格 / 没有 qubit 配置时不加这条
+    c_nospec = copy.deepcopy(cfg)
+    del c_nospec["resonance_spec"]["min_readout_fidelity"]
+    assert len(judge_resonance(fit, c_nospec)) == 5
+    c_noq = copy.deepcopy(cfg)
+    del c_noq["qubit"]
+    assert len(judge_resonance(fit, c_noq)) == 5
+
+
+def test_workflow_fails_when_readout_fidelity_below_spec(cfg, tmp_path):
+    """谐振腔完全合格、但比特读出耦合 g 太弱 → 闭环测试台整单不合格（读出快检是第 6 条判据）。"""
+    c = copy.deepcopy(cfg)
+    c["qubit"]["readout"]["g_mhz"] = 40.0
+    res = run_test(c, "nominal", tmp_path, clock=lambda: FIXED, run_id="lowg-fixed")
+    assert res.sweep_executed and res.fit is not None and res.overall_pass is False
+    bad = [j for j in res.judgements if not j.ok]
+    assert [j.criterion for j in bad] == ["读出保真度（色散读出快检）"]
+    assert bad[0].value < 0.85 and "g/2π = 40 MHz" in bad[0].message and "κ/2π" in bad[0].message
+    assert any("读出保真度不足" in d for d in res.diagnosis)
+    assert res.ramp_steps and res.trip is not None and res.trip["stage"].startswith("ramp[")
+    text = Path(res.report_path).read_text(encoding="utf-8")
+    assert "读出保真度" in text and "不合格" in text
+    recs = read_audit_log(res.audit_path)
+    assert verify_records(recs)["ok"]
+    js = next(r for r in recs if r["event"] == "judgement")
+    assert [x["criterion"] for x in js["rows"] if not x["ok"]] == ["读出保真度（色散读出快检）"]
+    rs = next(r for r in recs if r["event"] == "run_start")
+    assert rs["qubit_readout"]["g_mhz"] == 40.0 and rs["readout_fidelity_spec"] == 0.85
 
 
 def test_verify_audit_cli(nominal, out_root, tmp_path):

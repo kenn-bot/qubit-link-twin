@@ -12,11 +12,12 @@
 --------
 =====  ==========================================================
 GET    ``/``                      单页应用（web/index.html）
-GET    ``/api/overview``          默认参数 + 最近运行摘要
+GET    ``/api/overview``          默认参数 + 最近运行摘要（含当前台架状态）
+GET    ``/api/bench``             当前台架状态 + 派生出的测试台条件 + 设计态读出保真度预估
 GET    ``/api/jobs/<id>``         后台任务状态（比特仿真 / 闭环测试）
-POST   ``/api/link``              链路仿真：改参数 → 重算 → 指标 + 图 URL
-POST   ``/api/qubit``             比特仿真：启动后台任务 → 返回 job_id
-POST   ``/api/workflow``          闭环测试：启动后台任务 → 返回 job_id
+POST   ``/api/link``              链路仿真：读出链台架参数写回台架状态；XY 失配演示只画图
+POST   ``/api/qubit``             比特仿真：启动后台任务；g / n̄ 写回台架状态
+POST   ``/api/workflow``          闭环测试：条件从台架状态派生；红线 / 爬坡写回台架状态
 GET    ``/api/audit/list``        审计日志清单（含校验结果）
 GET    ``/api/audit?path=``       单份审计日志记录 + 哈希链校验
 POST   ``/api/audit/tamper``      篡改演示：复制一份、改一条、校验断链
@@ -29,6 +30,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import mimetypes
 import os
 import re
@@ -78,17 +80,77 @@ def _round(value: float, nd: int) -> float:
     return float(round(float(value), nd))
 
 
-def build_link_request(cfg: dict, params: dict | None = None) -> tuple[dict, dict, dict]:
-    """链路仿真参数 → (配置副本, XY 失配用例表, 实际生效参数)。"""
+_FR_MIN_GHZ, _FR_MAX_GHZ = 6.95, 7.05          # 读出腔频率：与闭环测试台的失谐范围 ±50 MHz 一一对应
+
+
+def default_bench(cfg: dict) -> dict:
+    """台架状态初始值（操作台的内存状态；链路/比特/闭环三页共用同一份）。"""
+    q = cfg["qubit"]
+    return {
+        # —— 被测读出链（链路仿真 → 闭环测试台）：谐振腔频率 + 源端口连接器 VSWR
+        "readout": {"fr_hz": float(cfg["resonator"]["fr_hz"]), "connector_vswr": 1.0},
+        # —— XY 驱动链失配演示（只画图，不进闭环）
+        "xy_demo": {"connector_vswr": 2.2, "adapter_pf": 0.5, "bond_nh": 4.0},
+        # —— 比特仿真里决定"读出好不好读"的两个旋钮（比特仿真 → 闭环读出快检）
+        "qubit_readout": {"g_mhz": float(q["readout"]["g_mhz"]), "nbar_demo": float(q["readout"]["nbar_demo"])},
+        # —— 测试台设置（三条红线 + 功率爬坡；闭环测试台写入，链路图上的 VSWR 红线也读它）
+        "workflow": {
+            "limits": {k: float(cfg["limits"][k]) for k in _LIMIT_KEYS},
+            "ramp": {k: float(cfg["ramp"][k]) for k in _RAMP_KEYS},
+        },
+    }
+
+
+def workflow_conditions(cfg: dict, bench: dict) -> dict:
+    """由台架状态派生闭环测试台条件：失谐 = 读出腔 fr − 目标 f_op，连接器 VSWR 直接沿用。"""
+    f_op = float(cfg["resonance_spec"]["target_fr_hz"])
+    fr_hz = float(bench["readout"]["fr_hz"])
+    conn = float(bench["readout"]["connector_vswr"])
+    detune_mhz = round((fr_hz - f_op) / 1e6, 3)
+    detuned = abs(fr_hz - f_op) > 0.5            # 0.5 Hz 以内视为"在目标频点"
+    faulty = conn > 1.0005
+    if not detuned and not faulty:
+        scenario = "nominal"
+    elif detuned and not faulty:
+        scenario = "detuned"
+    elif faulty and not detuned:
+        scenario = "connector_fault"
+    else:
+        scenario = "mixed_fault"
+    return {
+        "fr_hz": fr_hz, "fr_ghz": round(fr_hz / 1e9, 6), "target_fr_hz": f_op,
+        "detune_mhz": detune_mhz, "connector_vswr": conn,
+        "scenario": scenario, "scenario_cn": _SCENARIO_CN.get(scenario, scenario),
+    }
+
+
+def build_link_request(cfg: dict, params: dict | None = None,
+                       limits: dict | None = None) -> tuple[dict, dict, dict]:
+    """链路仿真参数 → (配置副本, XY 失配用例表, 实际生效参数)。
+
+    参数分两组：
+
+    * 读出链台架（写回台架状态，闭环测试台沿用）：``fr_ghz``、``ro_connector_vswr``
+      —— 前者改谐振腔 ``resonator.fr_hz``，后者改读出链源端连接器 ``chains.readout.input[1].vswr``；
+    * XY 驱动链失配演示（只画图）：``xy_connector_vswr``、``xy_adapter_pf``、``xy_bond_nh``。
+
+    ``limits`` 给出时（操作台传台架状态里的测试台红线）写进配置，图中 VSWR 红线跟着走。
+    """
     p = params or {}
-    rp = cfg["resonator"]
-    fr_ghz = _round(_clamp(p.get("fr_ghz", float(rp["fr_hz"]) / 1e9), 6.90, 7.10, 7.0), 4)
-    conn = _round(_clamp(p.get("connector_vswr", 2.2), 1.0, 3.0, 2.2), 2)
-    cap_pf = _round(_clamp(p.get("adapter_pf", 0.5), 0.05, 2.0, 0.5), 2)
-    bond_nh = _round(_clamp(p.get("bond_nh", 4.0), 0.5, 5.0, 4.0), 2)
+    fr_ghz = _round(_clamp(p.get("fr_ghz", float(cfg["resonator"]["fr_hz"]) / 1e9),
+                           _FR_MIN_GHZ, _FR_MAX_GHZ, 7.0), 4)
+    ro_conn = _round(_clamp(p.get("ro_connector_vswr", 1.0), 1.0, 3.0, 1.0), 3)
+    conn = _round(_clamp(p.get("xy_connector_vswr", 2.2), 1.0, 3.0, 2.2), 2)
+    cap_pf = _round(_clamp(p.get("xy_adapter_pf", 0.5), 0.05, 2.0, 0.5), 2)
+    bond_nh = _round(_clamp(p.get("xy_bond_nh", 4.0), 0.5, 5.0, 4.0), 2)
 
     cfg2 = copy.deepcopy(cfg)
     cfg2["resonator"]["fr_hz"] = round(fr_ghz * 1e9, 3)
+    cfg2["chains"]["readout"]["input"][1]["vswr"] = ro_conn     # room_port_connector（读出链源端口）
+    if limits:
+        for k in _LIMIT_KEYS:
+            if limits.get(k) is not None:
+                cfg2["limits"][k] = float(limits[k])
     xy_cases = {
         "nominal": {},
         f"connector VSWR {conn:.2f}": {"xy": {"input.1": {"vswr": conn, "mismatch_phase": 0.0}}},
@@ -96,12 +158,58 @@ def build_link_request(cfg: dict, params: dict | None = None) -> tuple[dict, dic
                                                              "capacitance_ff": round(cap_pf * 1000.0, 2)}}},
         f"{bond_nh:.2f} nH bond wire": {"xy": {"input.10": {"inductance_nh": bond_nh}}},
     }
-    effective = {"fr_ghz": fr_ghz, "connector_vswr": conn, "adapter_pf": cap_pf, "bond_nh": bond_nh}
+    effective = {
+        "readout": {"fr_ghz": fr_ghz, "connector_vswr": ro_conn},
+        "xy": {"connector_vswr": conn, "adapter_pf": cap_pf, "bond_nh": bond_nh},
+    }
     return cfg2, xy_cases, effective
 
 
-def build_qubit_request(cfg: dict, params: dict | None = None) -> tuple[dict, dict, list[str]]:
-    """比特仿真参数 → (配置副本, 实际生效参数, 物理约束说明)。"""
+def bench_after_link(bench: dict, eff: dict) -> dict:
+    """链路仿真跑完后更新台架状态（返回新对象，不原地改）。"""
+    b = copy.deepcopy(bench)
+    b["readout"] = {"fr_hz": round(float(eff["readout"]["fr_ghz"]) * 1e9, 3),
+                    "connector_vswr": float(eff["readout"]["connector_vswr"])}
+    b["xy_demo"] = {"connector_vswr": float(eff["xy"]["connector_vswr"]),
+                    "adapter_pf": float(eff["xy"]["adapter_pf"]), "bond_nh": float(eff["xy"]["bond_nh"])}
+    return b
+
+
+def preview_readout_fidelity(cfg: dict, bench: dict) -> dict:
+    """设计态预估：按当前台架的读出腔 fr + 比特 g/n̄，在**健康（设计 Q）谐振腔**上算读出保真度。
+
+    与闭环测试台里的「读出保真度」判定是同一个函数（``readout_fidelity_check``），
+    区别只在 κ 用的是设计值而不是实测拟合值 —— 给界面做"改完参数先看一眼"的实时预估。
+    """
+    from .resonator_fit import ResonatorFit
+    from .workflow import readout_fidelity_check
+
+    rp = cfg["resonator"]
+    fr = float(bench["readout"]["fr_hz"])
+    qi, qc = float(rp["qi"]), float(rp["qc"])
+    g = qi / qc
+    ql = qi / (1.0 + g)
+    fit = ResonatorFit(
+        fr_hz=fr, qi=qi, qc=qc, ql=ql, kappa_hz=fr / ql, notch_depth_db=20.0 * math.log10(1.0 + g),
+        gain=1.0, gain_slope_db_per_ghz=0.0, f_ref_hz=fr, phase0_rad=0.0, delay_ns=0.0,
+        fit_rms_db=0.0, fit_max_db=0.0, converged=True, success=True, nfev=0,
+    )
+    c2 = copy.deepcopy(cfg)
+    c2["qubit"]["readout"]["g_mhz"] = float(bench["qubit_readout"]["g_mhz"])
+    c2["qubit"]["readout"]["nbar_demo"] = float(bench["qubit_readout"]["nbar_demo"])
+    rc = readout_fidelity_check(fit, c2)
+    min_fid = float(cfg["resonance_spec"].get("min_readout_fidelity", 0.85))
+    rc.update({"min_fidelity": min_fid, "ok": bool(rc["fidelity"] >= min_fid), "design": True})
+    return rc
+
+
+def build_qubit_request(cfg: dict, params: dict | None = None,
+                        readout_fr_hz: float | None = None) -> tuple[dict, dict, list[str]]:
+    """比特仿真参数 → (配置副本, 实际生效参数, 物理约束说明)。
+
+    ``readout_fr_hz`` 给出时（操作台传台架状态里的读出腔频率）用它算色散位移 χ 的失谐 Δ；
+    其中 ``g_mhz``、``nbar_demo`` 会写回台架状态，供闭环测试台的读出保真度快检使用。
+    """
     p = params or {}
     q = cfg["qubit"]
     rabi = _round(_clamp(p.get("rabi_drive_mhz", q["rabi"]["drive_mhz"]), 2.0, 40.0, 16.0), 2)
@@ -119,6 +227,8 @@ def build_qubit_request(cfg: dict, params: dict | None = None) -> tuple[dict, di
         notes.append(f"T2* 不能超过 2·T1（否则纯退相位率 1/Tφ = 1/T2* − 1/(2T1) 会变成负数），已夹到 {t2:g} µs。")
 
     cfg2 = copy.deepcopy(cfg)
+    if readout_fr_hz is not None:
+        cfg2["resonator"]["fr_hz"] = round(float(readout_fr_hz), 3)
     qq = cfg2["qubit"]
     qq["rabi"]["drive_mhz"] = rabi
     # 固定 0–150 ns 的脉宽窗对低驱动幅度只覆盖不到 1 个振荡周期，会自动放宽到约 2.5 个周期
@@ -132,39 +242,46 @@ def build_qubit_request(cfg: dict, params: dict | None = None) -> tuple[dict, di
     qq["readout"]["nbar_demo"] = nbar
     qq["readout"]["g_mhz"] = g_mhz
     effective = {"rabi_drive_mhz": rabi, "ramsey_detuning_mhz": ramsey, "t1_us": t1,
-                 "t2star_us": t2, "t2star_requested_us": t2_want, "nbar_demo": nbar, "g_mhz": g_mhz}
+                 "t2star_us": t2, "t2star_requested_us": t2_want, "nbar_demo": nbar, "g_mhz": g_mhz,
+                 "readout_fr_hz": float(cfg2["resonator"]["fr_hz"])}
     return cfg2, effective, notes
 
 
-def build_workflow_request(cfg: dict, params: dict | None = None,
+def build_workflow_request(cfg: dict, params: dict | None = None, bench: dict | None = None,
                            now: datetime | None = None) -> tuple[dict, str, str, str, dict]:
     """闭环测试台参数 → (配置副本, 场景名, 场景描述, run_id, 实际生效参数)。
 
-    场景名由参数决定： ``nominal`` / ``detuned`` / ``connector_fault`` / ``mixed_fault``。
-    失谐与连接器劣化都通过 ``scenarios[scenario].overrides`` 作用于被 mock 的"真实链路"，
-    而工作流内部的直通标定仍用基准配置（模拟"链路是先标定好、后来才坏的"）。
+    **测试条件不再由测试台自己填**，而是从台架状态 ``bench`` 派生（见 :func:`workflow_conditions`）：
+
+    * 失谐 ``detune = 读出腔 fr − 目标 f_op``（来自链路仿真的读出腔频率）；
+    * 源端口连接器 VSWR（来自链路仿真读出链的连接器）；
+    * 场景名随条件决定：``nominal`` / ``detuned`` / ``connector_fault`` / ``mixed_fault``。
+
+    ``params`` 只放测试台自己的旋钮：``limits``（三条红线）与 ``ramp``（起/止/步长），
+    未给的项回落到 ``bench["workflow"]``，再回落到配置默认值。
     """
     p = params or {}
+    bench = bench if bench is not None else default_bench(cfg)
     now = now or datetime.now(timezone.utc)
-    f_op = float(cfg["resonance_spec"]["target_fr_hz"])
+    cond = workflow_conditions(cfg, bench)
+    f_op, fr_hz, detune, conn = cond["target_fr_hz"], cond["fr_hz"], cond["detune_mhz"], cond["connector_vswr"]
     lim0 = cfg["limits"]
     r0 = cfg["ramp"]
+    b_lim = {k: float(bench["workflow"]["limits"][k]) for k in _LIMIT_KEYS}
+    b_ramp = {k: float(bench["workflow"]["ramp"][k]) for k in _RAMP_KEYS}
 
-    detune = _clamp(p.get("detune_mhz", 0.0), -50.0, 50.0, 0.0)
-    detune = round(detune * 2.0) / 2.0                      # 0.5 MHz 网格
-    conn = _round(_clamp(p.get("connector_vswr", 1.0), 1.0, 3.0, 1.0), 3)
     lim = p.get("limits") or {}
-    vswr_lim = _round(_clamp(lim.get("vswr_source_max", lim0["vswr_source_max"]), 1.05, 3.0,
-                             float(lim0["vswr_source_max"])), 2)
-    pfwd_lim = _round(_clamp(lim.get("p_forward_sample_max_dbm", lim0["p_forward_sample_max_dbm"]), -60.0, -30.0,
-                             float(lim0["p_forward_sample_max_dbm"])), 2)
-    pref_lim = _round(_clamp(lim.get("p_reflected_sample_max_dbm", lim0["p_reflected_sample_max_dbm"]), -70.0, -40.0,
-                             float(lim0["p_reflected_sample_max_dbm"])), 2)
+    vswr_lim = _round(_clamp(lim.get("vswr_source_max", b_lim["vswr_source_max"]), 1.05, 3.0,
+                             b_lim["vswr_source_max"]), 2)
+    pfwd_lim = _round(_clamp(lim.get("p_forward_sample_max_dbm", b_lim["p_forward_sample_max_dbm"]), -60.0, -30.0,
+                             b_lim["p_forward_sample_max_dbm"]), 2)
+    pref_lim = _round(_clamp(lim.get("p_reflected_sample_max_dbm", b_lim["p_reflected_sample_max_dbm"]), -70.0, -40.0,
+                             b_lim["p_reflected_sample_max_dbm"]), 2)
     r = p.get("ramp") or {}
-    start = _round(_clamp(r.get("start_dbm", r0["start_dbm"]), -45.0, -5.0, float(r0["start_dbm"])), 2)
-    step = _round(_clamp(r.get("step_db", r0["step_db"]), 0.5, 5.0, float(r0["step_db"])), 2)
-    stop = _round(_clamp(r.get("stop_dbm", r0["stop_dbm"]), start + step, 30.0,
-                         max(start + step, float(r0["stop_dbm"]))), 2)
+    start = _round(_clamp(r.get("start_dbm", b_ramp["start_dbm"]), -45.0, -5.0, b_ramp["start_dbm"]), 2)
+    step = _round(_clamp(r.get("step_db", b_ramp["step_db"]), 0.5, 5.0, b_ramp["step_db"]), 2)
+    stop = _round(_clamp(r.get("stop_dbm", b_ramp["stop_dbm"]), start + step, 30.0,
+                         max(start + step, b_ramp["stop_dbm"])), 2)
     if stop < start + step:
         stop = _round(start + step, 2)
     # 档位过多时自动加大步长，最多约 120 档（保证界面里一两秒能跑完）
@@ -173,22 +290,20 @@ def build_workflow_request(cfg: dict, params: dict | None = None,
         step = max(step, 0.5)
 
     overrides: dict = {}
-    if abs(detune) > 1e-9:
-        overrides["resonator"] = {"fr_hz": f_op + detune * 1e6}
+    if abs(fr_hz - f_op) > 0.5:                              # 0.5 Hz 以内视为"就在目标频点"
+        overrides["resonator"] = {"fr_hz": round(fr_hz, 3)}
     if conn > 1.0005:
         overrides["readout"] = {"input.1": {"vswr": conn}}
 
-    if not overrides:
-        scenario, desc = "nominal", "正常链路：谐振腔在目标频点、连接器正常"
-    elif "resonator" in overrides and "readout" not in overrides:
-        scenario = "detuned"
-        desc = f"读出腔失谐：fr = {(f_op + detune * 1e6) / 1e9:.6f} GHz（相对目标 {detune:+.1f} MHz）"
-    elif "readout" in overrides and "resonator" not in overrides:
-        scenario = "connector_fault"
+    if cond["scenario"] == "nominal":
+        desc = "正常链路：谐振腔在目标频点、连接器正常"
+    elif cond["scenario"] == "detuned":
+        desc = f"读出腔失谐：fr = {fr_hz / 1e9:.6f} GHz（相对目标 {detune:+.1f} MHz）"
+    elif cond["scenario"] == "connector_fault":
         desc = f"源端口连接器劣化：VSWR {conn:.2f}（松动/压伤）"
     else:
-        scenario = "mixed_fault"
         desc = f"组合故障：读出腔失谐 {detune:+.1f} MHz + 源端口连接器 VSWR {conn:.2f}"
+    desc += "（条件继承自台架状态）"
 
     tail: list[str] = []
     if (vswr_lim, pfwd_lim, pref_lim) != tuple(float(lim0[k]) for k in _LIMIT_KEYS):
@@ -198,8 +313,12 @@ def build_workflow_request(cfg: dict, params: dict | None = None,
     if tail:
         desc = desc + "；" + "；".join(tail)
 
+    scenario = cond["scenario"]
     cfg2 = copy.deepcopy(cfg)
     cfg2["scenarios"][scenario] = {"description": desc, "overrides": overrides}
+    # 比特仿真里的读出旋钮（g/2π、n̄）进测试台配置 → 读出保真度快检跟着变
+    cfg2["qubit"]["readout"]["g_mhz"] = float(bench["qubit_readout"]["g_mhz"])
+    cfg2["qubit"]["readout"]["nbar_demo"] = float(bench["qubit_readout"]["nbar_demo"])
     cfg2["limits"]["vswr_source_max"] = vswr_lim
     cfg2["limits"]["p_forward_sample_max_dbm"] = pfwd_lim
     cfg2["limits"]["p_reflected_sample_max_dbm"] = pref_lim
@@ -207,10 +326,10 @@ def build_workflow_request(cfg: dict, params: dict | None = None,
     run_id = f"{scenario}-{now.strftime('%Y%m%dT%H%M%SZ')}-{secrets.token_hex(2)}"
     effective = {
         "detune_mhz": detune, "connector_vswr": conn, "scenario": scenario,
+        "fr_hz": fr_hz, "f_target_hz": f_op,
         "limits": {"vswr_source_max": vswr_lim, "p_forward_sample_max_dbm": pfwd_lim,
                    "p_reflected_sample_max_dbm": pref_lim},
         "ramp": {"start_dbm": start, "stop_dbm": stop, "step_db": step},
-        "f_target_hz": f_op,
     }
     return cfg2, scenario, desc, run_id, effective
 
@@ -288,6 +407,9 @@ class AppState:
         self.config_path = config_path
         self.cfg = load_config(config_path)
         self.ui_dir = self.out / "ui"
+        # 台架状态：链路仿真改读出腔/连接器，比特仿真改 g/n̄，闭环测试台沿用并回写红线/爬坡
+        self._bench_lock = threading.Lock()
+        self.bench = default_bench(self.cfg)
         self.compute_lock = threading.Lock()
         self._jobs: dict[str, dict] = {}
         self._job_order: list[str] = []
@@ -320,27 +442,45 @@ class AppState:
             tok = 0
         return f"/files/{r}?t={tok}"
 
+    # ---- 台架状态（链路 / 比特 / 闭环三页共用同一份） ----------------------
+    def _bench_snapshot(self) -> dict:
+        with self._bench_lock:
+            return copy.deepcopy(self.bench)
+
+    def _update_bench(self, section: str, value: dict) -> dict:
+        """替换台架状态的某一节（copy-on-write，读方永远拿到完整快照）。"""
+        with self._bench_lock:
+            b = copy.deepcopy(self.bench)
+            b[section] = copy.deepcopy(value)
+            self.bench = b
+            return copy.deepcopy(b)
+
+    def bench_payload(self, bench: dict | None = None) -> dict:
+        b = self._bench_snapshot() if bench is None else bench
+        return {"bench": copy.deepcopy(b), "conditions": workflow_conditions(self.cfg, b),
+                "preview": preview_readout_fidelity(self.cfg, b)}
+
     # ---- 总览 -------------------------------------------------------------
     def overview(self) -> dict:
         d = self.cfg
         sc = d["scenarios"]
         f_op = float(d["resonance_spec"]["target_fr_hz"])
-        det_sc = sc.get("detuned", {}).get("overrides", {}).get("resonator", {}).get("fr_hz", f_op)
-        conn_sc = sc.get("connector_fault", {}).get("overrides", {}).get("readout", {}).get("input.1", {}).get("vswr", 2.0)
         q = d["qubit"]
+        bench = self._bench_snapshot()
         return {
             "version": __version__,
             "out_dir": str(self.out),
             "seed": d["meta"].get("seed"),
             "runs": self.list_runs(),
+            "bench": bench,
+            "conditions": workflow_conditions(self.cfg, bench),
+            "preview": preview_readout_fidelity(self.cfg, bench),
             "defaults": {
                 "resonator": {"fr_ghz": float(d["resonator"]["fr_hz"]) / 1e9,
                               "qi": d["resonator"]["qi"], "qc": d["resonator"]["qc"]},
                 "sweep": {"start_ghz": float(d["sweep"]["start_hz"]) / 1e9,
                           "stop_ghz": float(d["sweep"]["stop_hz"]) / 1e9,
                           "points": int(d["sweep"]["points"])},
-                "link": {"fr_ghz": float(d["resonator"]["fr_hz"]) / 1e9, "connector_vswr": 2.2,
-                         "adapter_pf": 0.5, "bond_nh": 4.0},
                 "qubit": {"rabi_drive_mhz": q["rabi"]["drive_mhz"],
                           "ramsey_detuning_mhz": q["ramsey"]["detuning_mhz"],
                           "t1_us": q["t1_us"], "t2star_us": q["t2star_us"],
@@ -349,11 +489,6 @@ class AppState:
                     "target_fr_ghz": f_op / 1e9,
                     "limits": {k: float(d["limits"][k]) for k in _LIMIT_KEYS},
                     "ramp": {k: float(d["ramp"][k]) for k in _RAMP_KEYS},
-                    "presets": {
-                        "nominal": {"detune_mhz": 0.0, "connector_vswr": 1.0},
-                        "detuned": {"detune_mhz": round((float(det_sc) - f_op) / 1e6, 3), "connector_vswr": 1.0},
-                        "connector_fault": {"detune_mhz": 0.0, "connector_vswr": float(conn_sc)},
-                    },
                 },
             },
             "scenarios": {k: {"description": v.get("description", ""), "overrides": v.get("overrides", {})}
@@ -428,16 +563,29 @@ class AppState:
 
     # ---- 链路仿真（同步，约 1.5 s） ----------------------------------------
     def link(self, params: dict | None = None) -> dict:
+        """链路仿真：读出链参数与失配演示参数一起算；**读出链参数写回台架状态**，闭环测试台沿用。"""
         from .link_study import run_link_study
 
         t0 = time.time()
         with self.compute_lock:
-            cfg2, xy_cases, eff = build_link_request(self.cfg, params)
+            cur = self._bench_snapshot()
+            merged = {
+                "fr_ghz": cur["readout"]["fr_hz"] / 1e9,
+                "ro_connector_vswr": cur["readout"]["connector_vswr"],
+                "xy_connector_vswr": cur["xy_demo"]["connector_vswr"],
+                "xy_adapter_pf": cur["xy_demo"]["adapter_pf"],
+                "xy_bond_nh": cur["xy_demo"]["bond_nh"],
+            }
+            merged.update(params or {})
+            cfg2, xy_cases, eff = build_link_request(self.cfg, merged, limits=cur["workflow"]["limits"])
             s = run_link_study(cfg2, self.ui_dir / "link", xy_cases=xy_cases)
+            self._update_bench("readout", {"fr_hz": round(float(eff["readout"]["fr_ghz"]) * 1e9, 3),
+                                           "connector_vswr": float(eff["readout"]["connector_vswr"])})
+            bench = self._update_bench("xy_demo", dict(eff["xy"]))
         tok = int(time.time() * 1000)
         base = "/files/ui/link/figures"
         ro = s["readout"]
-        return {
+        out = {
             "params": eff,
             "elapsed_sec": round(time.time() - t0, 2),
             "readout": {
@@ -457,12 +605,17 @@ class AppState:
                 "profile": f"{base}/stage_power_profile.png?t={tok}",
             },
         }
+        out.update(self.bench_payload(bench))
+        return out
 
     # ---- 比特仿真（后台任务，约 10 s） -------------------------------------
     def start_qubit(self, params: dict | None = None) -> dict:
+        """比特仿真：χ 用台架状态里的读出腔频率算；**g 与 n̄ 写回台架状态**，闭环读出快检沿用。"""
         from .qubit_study import run_qubit_study
 
-        cfg2, eff, notes = build_qubit_request(self.cfg, params)
+        cur = self._bench_snapshot()
+        cfg2, eff, notes = build_qubit_request(self.cfg, params, readout_fr_hz=float(cur["readout"]["fr_hz"]))
+        bench = self._update_bench("qubit_readout", {"g_mhz": eff["g_mhz"], "nbar_demo": eff["nbar_demo"]})
         out_dir = self.ui_dir / "qubit"
         job = self._new_job("qubit")
 
@@ -471,7 +624,9 @@ class AppState:
                 job["message"] = "正在计算 Rabi / Ramsey / T1 / Qiskit / 色散读出…"
                 with self.compute_lock:
                     s = run_qubit_study(cfg2, out_dir)
-                job["result"] = self._qubit_result(s, eff, notes)
+                res = self._qubit_result(s, eff, notes)
+                res.update(self.bench_payload())
+                job["result"] = res
                 job["message"] = "完成"
                 job["finished"] = time.time()
                 job["state"] = "done"
@@ -483,7 +638,9 @@ class AppState:
                 job["state"] = "error"
 
         threading.Thread(target=work, daemon=True, name="qltwin-qubit-job").start()
-        return {"job_id": job["id"], "effective": eff, "notes": notes}
+        out = {"job_id": job["id"], "effective": eff, "notes": notes}
+        out.update(self.bench_payload(bench))
+        return out
 
     def _qubit_result(self, s: dict, eff: dict, notes: list[str]) -> dict:
         figs = {k: self.file_url(p) for k, p in s.get("figures", {}).items()}
@@ -520,9 +677,13 @@ class AppState:
 
     # ---- 闭环测试（后台任务，约 1 s；轮询审计日志得到实时事件流） -----------
     def start_workflow(self, params: dict | None = None) -> dict:
+        """闭环测试：条件从台架状态派生（失谐、连接器 VSWR）；``params`` 只带测试台自己的红线和爬坡。"""
         from .workflow import run_test
 
-        cfg2, scenario, desc, run_id, eff = build_workflow_request(self.cfg, params)
+        cur = self._bench_snapshot()
+        cfg2, scenario, desc, run_id, eff = build_workflow_request(self.cfg, params, cur)
+        # 测试台设置（红线 / 爬坡）写回台架状态：链路页的 VSWR 红线也跟着走
+        bench = self._update_bench("workflow", {"limits": dict(eff["limits"]), "ramp": dict(eff["ramp"])})
         wf_dir = self.ui_dir / "workflow"
         audit_path = wf_dir / "audit" / f"{run_id}.jsonl"
         job = self._new_job("workflow", run_id=run_id, audit_path=str(audit_path))
@@ -552,8 +713,10 @@ class AppState:
                 job["state"] = "error"
 
         threading.Thread(target=work, daemon=True, name=f"qltwin-wf-{run_id}").start()
-        return {"job_id": job["id"], "run_id": run_id, "scenario": scenario,
-                "scenario_cn": _SCENARIO_CN.get(scenario, scenario), "description": desc, "effective": eff}
+        out = {"job_id": job["id"], "run_id": run_id, "scenario": scenario,
+               "scenario_cn": _SCENARIO_CN.get(scenario, scenario), "description": desc, "effective": eff}
+        out.update(self.bench_payload(bench))
+        return out
 
     # ---- 审计日志 ---------------------------------------------------------
     def audit_files(self) -> list[dict]:
@@ -760,6 +923,8 @@ class _Handler(BaseHTTPRequestHandler):
             return self._send((WEB_DIR / name).read_bytes(), ctype)
         if path == "/api/overview":
             return self._json(self.state.overview())
+        if path == "/api/bench":
+            return self._json(self.state.bench_payload())
         if path.startswith("/api/jobs/"):
             payload = self.state.job_payload(path.rsplit("/", 1)[-1])
             if payload is None:

@@ -26,13 +26,14 @@ from .chains import ReadoutCalibration, readout_calibration
 from .config import ramp_setpoints, scenario_config
 from .instruments import InterlockActive, ReadoutRack, RecordingTransport, make_mock_transport
 from .plotting import plot_power_ramp, plot_resonator_fit
+from .qubit_sim import dispersive_shift_ghz, readout_sim
 from .resonator_fit import ResonatorFit, fit_resonator
 from .safety import AuditLog, Readings, RuleResult, SafetyInterlock, SafetyLimits, verify_records
 from .skrf_link import make_freq
 
 __all__ = [
     "JudgementRow", "RampStep", "TestResult", "TwinEstimate", "TwinEstimator",
-    "design_twin", "judge_resonance", "diagnose", "run_test",
+    "design_twin", "judge_resonance", "readout_fidelity_check", "diagnose", "run_test",
 ]
 
 
@@ -181,8 +182,39 @@ def design_twin(cfg: dict) -> ResonatorFit:
 # --------------------------------------------------------------------------- #
 # 判合格 / 诊断
 # --------------------------------------------------------------------------- #
-def judge_resonance(fit: ResonatorFit, cfg: dict) -> list[JudgementRow]:
-    """把拟合结果对照 ``resonance_spec`` 逐条判合格。"""
+def readout_fidelity_check(fit: ResonatorFit, cfg: dict, readout: dict | None = None) -> dict:
+    """比特仿真 → 闭环测试台的"读出快检"：用实测谐振腔参数 + 比特读出参数算单次读出保真度。
+
+    * 谐振腔侧用**拟合值**：``fr``、``κ/2π = fr/Ql``（台架实测到什么就用什么）；
+    * 比特侧用**比特仿真配置**：``f01``、``α``、耦合 ``g/2π``、读出光子数 ``n̄``；
+    * 色散位移 ``χ/2π = g²α / (Δ(Δ+α))``，Δ = f01 − fr（二阶微扰，见 ``qubit_sim``）；
+    * 指针态 + 外差散粒噪声蒙特卡洛 → 单次读出保真度 F（与比特页"色散读出"同一套算法与种子）。
+
+    这样链路仿真（谐振腔）与比特仿真（g、n̄）任何一侧改了，闭环测试台的判定都会跟着变。
+    """
+    q = cfg["qubit"]
+    ro = q["readout"]
+    g_mhz = float(ro["g_mhz"])
+    nbar = float(ro["nbar_demo"])
+    chi_mhz = dispersive_shift_ghz(float(q["f01_ghz"]), float(fit.fr_hz) / 1e9,
+                                   float(q["alpha_ghz"]), g_mhz * 1e-3) * 1e3
+    kappa_mhz = float(fit.kappa_hz) / 1e6
+    n_samples = int(ro.get("mc_samples", 20000))
+    seed = int(cfg["meta"].get("seed", 0))
+    if readout is not None and readout.get("chi_mhz") == chi_mhz and readout.get("kappa_mhz") == kappa_mhz \
+            and readout.get("nbar") == nbar and readout.get("n_samples") == n_samples:
+        return readout
+    res, _, _ = readout_sim(chi_mhz, kappa_mhz, nbar, n_samples=n_samples, seed=seed)
+    return {
+        "fr_hz": float(fit.fr_hz), "kappa_mhz": kappa_mhz, "chi_mhz": float(chi_mhz),
+        "g_mhz": g_mhz, "nbar": nbar, "f01_ghz": float(q["f01_ghz"]), "alpha_ghz": float(q["alpha_ghz"]),
+        "separation": float(res.separation), "fidelity": float(res.fidelity_mc),
+        "n_samples": int(res.n_samples), "seed": seed,
+    }
+
+
+def judge_resonance(fit: ResonatorFit, cfg: dict, readout: dict | None = None) -> list[JudgementRow]:
+    """把拟合结果对照 ``resonance_spec`` 逐条判合格（含色散读出快检）。"""
     spec = cfg["resonance_spec"]
     target = float(spec["target_fr_hz"])
     tol = float(spec["fr_tolerance_hz"])
@@ -201,10 +233,22 @@ def judge_resonance(fit: ResonatorFit, cfg: dict) -> list[JudgementRow]:
         JudgementRow("拟合收敛", bool(fit.converged and fit.success), "是" if (fit.converged and fit.success) else "否",
                      "收敛", f"nfev = {fit.nfev}", "是" if (fit.converged and fit.success) else "否"),
     ]
+    min_fid = spec.get("min_readout_fidelity")
+    if min_fid is not None and "qubit" in cfg:
+        rc = readout_fidelity_check(fit, cfg, readout)
+        fid = rc["fidelity"]
+        ok = bool(np.isfinite(fid) and fid >= float(min_fid))
+        rows.append(JudgementRow(
+            "读出保真度（色散读出快检）", ok, fid, f"≥ {float(min_fid):.2f}",
+            f"拟合 κ/2π = {rc['kappa_mhz']:.3f} MHz、χ/2π = {rc['chi_mhz']:+.3f} MHz（g/2π = {rc['g_mhz']:g} MHz，"
+            f"n̄ = {rc['nbar']:g}）→ 单次读出保真度 {fid:.3f}",
+            f"{fid:.3f}",
+        ))
     return rows
 
 
-def diagnose(fit: ResonatorFit, judgements: list[JudgementRow], cfg: dict, f_op_hz: float) -> list[str]:
+def diagnose(fit: ResonatorFit, judgements: list[JudgementRow], cfg: dict, f_op_hz: float,
+             readout: dict | None = None) -> list[str]:
     """规则式诊断：把不合格的判据翻译成人能看懂的"哪里坏了、为什么"。"""
     msgs: list[str] = []
     spec = cfg["resonance_spec"]
@@ -238,6 +282,15 @@ def diagnose(fit: ResonatorFit, judgements: list[JudgementRow], cfg: dict, f_op_
         msgs.append(f"拟合残差偏大（{fit.fit_rms_db:.3f} dB）：数据质量差，或模型不匹配（双模、非线性、频率漂移、噪声）。")
     if not (fit.converged and fit.success):
         msgs.append("拟合未收敛：检查初值/扫频范围是否覆盖谐振，必要时缩窄扫频范围重测。")
+    fid_row = next((j for j in judgements if j.criterion.startswith("读出保真度")), None)
+    if fid_row is not None and not fid_row.ok:
+        rc = readout_fidelity_check(fit, cfg, readout)
+        msgs.append(
+            f"读出保真度不足（{rc['fidelity']:.3f} < {float(spec['min_readout_fidelity']):.2f}）：实测谐振腔 κ/2π = "
+            f"{rc['kappa_mhz']:.3f} MHz、fr = {rc['fr_hz']/1e9:.6f} GHz，配比特耦合 g/2π = {rc['g_mhz']:g} MHz 时"
+            f"色散位移只有 χ/2π = {rc['chi_mhz']:+.3f} MHz（n̄ = {rc['nbar']:g}）—— 腔内光子分不清比特是 |g⟩ 还是 |e⟩。"
+            "可提高 g、提高读出光子数 n̄，或降低腔线宽 κ（提高 Qc/Qi）后复测。"
+        )
     if not msgs:
         msgs.append("各项指标合格：谐振腔在目标频点，耦合与损耗均在规格内，无需诊断。")
     return msgs
@@ -323,6 +376,8 @@ def run_test(
         audit.append("run_start", scenario=scenario, description=description, instrument=idn,
                      limits=limits.to_dict(), f_op_hz=f_op, sweep=dict(sweep_cfg),
                      ramp=dict(cfg["ramp"]), resonator_design=dict(cfg["resonator"]),
+                     qubit_readout=dict(cfg.get("qubit", {}).get("readout", {})),
+                     readout_fidelity_spec=cfg["resonance_spec"].get("min_readout_fidelity"),
                      seed=int(cfg["meta"].get("seed", 0)))
 
         # ---------------- 1. 自检：最低功率 + 工作频点读 VSWR ----------------
@@ -369,14 +424,15 @@ def run_test(
             result.s21_model = fit.model_full(f_s)
             audit.append("fit_result", **fit.to_dict())
 
-            # ---------------- 4. 判合格 ----------------
-            result.judgements = judge_resonance(fit, cfg)
+            # ---------------- 4. 判合格（含比特仿真→色散读出快检） ----------------
+            rc = readout_fidelity_check(fit, cfg)
+            result.judgements = judge_resonance(fit, cfg, rc)
             result.overall_pass = all(j.ok for j in result.judgements)
             audit.append("judgement", overall_pass=result.overall_pass,
                          rows=[j.to_dict() for j in result.judgements])
 
             # ---------------- 5. 诊断 ----------------
-            result.diagnosis = diagnose(fit, result.judgements, cfg, f_op)
+            result.diagnosis = diagnose(fit, result.judgements, cfg, f_op, rc)
             audit.append("diagnosis", items=result.diagnosis)
 
             # ---------------- 6. 功率爬坡 ----------------

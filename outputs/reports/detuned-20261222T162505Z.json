@@ -1,9 +1,9 @@
 {
   "scenario": "detuned",
   "description": "谐振腔失谐 +12 MHz（读出腔频偏，目标工作频率仍是 7.000 GHz）",
-  "run_id": "detuned-20261220T122103Z",
-  "started_at": "2026-12-20T12:21:03.771+00:00",
-  "finished_at": "2026-12-20T12:21:03.815+00:00",
+  "run_id": "detuned-20261222T162505Z",
+  "started_at": "2026-12-22T16:25:05.068+00:00",
+  "finished_at": "2026-12-22T16:25:05.271+00:00",
   "instrument_idn": "QLTWIN,MOCK-VNA-1,00000001,0.1.0",
   "f_op_hz": 7000000000.0,
   "limits": {
@@ -70,6 +70,14 @@
       "target": "收敛",
       "message": "nfev = 18",
       "display": "是"
+    },
+    {
+      "criterion": "读出保真度（色散读出快检）",
+      "ok": true,
+      "value": 0.9115500000000001,
+      "target": "≥ 0.85",
+      "message": "拟合 κ/2π = 3.019 MHz、χ/2π = -0.540 MHz（g/2π = 100 MHz，n̄ = 8）→ 单次读出保真度 0.912",
+      "display": "0.912"
     }
   ],
   "overall_pass": false,
@@ -731,19 +739,19 @@
     "state": "TRIPPED"
   },
   "trip_step_index": 47,
-  "audit_path": "outputs\\audit\\detuned-20261220T122103Z.jsonl",
+  "audit_path": "outputs\\audit\\detuned-20261222T162505Z.jsonl",
   "audit_verify": {
     "ok": true,
     "n": 61,
     "first_bad_seq": null,
     "reason": "ok",
-    "last_hash": "aa2aa4d9f9c7d0387624dd8847e198f45625be7567bf5533f072c5e1bbaf2163"
+    "last_hash": "b0bfa46288722112fe9a430c0f18f7f336b24c01b771ff72683bf204c7c57058"
   },
   "figures": {
-    "s21_fit": "outputs\\figures\\detuned-20261220T122103Z_s21_fit.png",
-    "power_ramp": "outputs\\figures\\detuned-20261220T122103Z_power_ramp.png"
+    "s21_fit": "outputs\\figures\\detuned-20261222T162505Z_s21_fit.png",
+    "power_ramp": "outputs\\figures\\detuned-20261222T162505Z_power_ramp.png"
   },
-  "report_path": "outputs\\reports\\detuned-20261220T122103Z.md",
-  "scpi_trace": "outputs\\traces\\detuned-20261220T122103Z.scpi.jsonl",
+  "report_path": "outputs\\reports\\detuned-20261222T162505Z.md",
+  "scpi_trace": "outputs\\traces\\detuned-20261222T162505Z.scpi.jsonl",
   "scpi_commands": 217
 }

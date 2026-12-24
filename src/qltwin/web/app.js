@@ -6,10 +6,10 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const PAGES = {
-  overview: ['总览', '一屏看全：三个闭环剧本与最近运行'],
-  link: ['链路仿真', 'scikit-rf 级联链路：S11 / S21 / VSWR / 逐平面功率；人为改阻抗失配看反射'],
-  qubit: ['比特仿真', 'QuTiP + Qiskit：Rabi / Ramsey / T1 / 色散读出与自动拟合'],
-  lab: ['闭环测试台', '操作界面：选场景、改红线、启动闭环 —— 实时事件流、联锁面板与功率曲线'],
+  overview: ['总览', '一屏看全：当前台架状态、三个闭环剧本与最近运行'],
+  link: ['链路仿真', 'scikit-rf 级联链路：读出链台架（写进台架状态，闭环测试台沿用）+ XY 驱动链失配演示（只画图）'],
+  qubit: ['比特仿真', 'QuTiP + Qiskit：Rabi / Ramsey / T1 / 色散读出；g 与 n̄ 直接喂给闭环测试台的读出保真度快检'],
+  lab: ['闭环测试台', '条件自动继承台架状态（读出腔 fr / 连接器 VSWR / 比特 g、n̄）：选红线、启动闭环 —— 实时事件流、联锁面板与功率曲线'],
   audit: ['审计日志', 'SHA-256 哈希链：每条可核，改一条即断链'],
   report: ['测试报告', '完整 Markdown 报告，与命令行生成的同一份'],
 };
@@ -18,6 +18,7 @@ const CN = { nominal: '正常链路', detuned: '谐振腔失谐', connector_faul
 const S = {
   ov: null,
   page: '',
+  bench: null, cond: null, preview: null,
   linkLoaded: false, linkBusy: false,
   qubitLoaded: false, qubitBusy: false,
   lab: { running: false, finished: false, jobId: null, rendered: 0, events: [], pts: [], lim: null, ramp: null, result: null, tick: null, started: 0 },
@@ -89,6 +90,110 @@ async function pollJob(jobId, interval = 250, timeoutSec = 240) {
   }
 }
 
+/* ---------------- 台架状态（链路 / 比特 / 闭环三页共用一份） ----------------
+ * 链路仿真写 readout（读出腔 fr、连接器 VSWR）；比特仿真写 qubit_readout（g、n̄）；
+ * 闭环测试台写 workflow（红线、爬坡）。任何一页改了，后端把新状态回传，这里统一重渲染：
+ * 顶部链条 strip + 链路/比特页的"联动结果"提示框 + 测试台的台架条件卡。 */
+function detuneText(v) { return (Math.abs(Number(v)) < 1e-9 ? '0.0' : signed(v, 1)) + ' MHz'; }
+
+function setBench(p) {
+  if (!p || !p.bench) return;
+  S.bench = p.bench;
+  if (p.conditions) S.cond = p.conditions;
+  if (p.preview) S.preview = p.preview;
+  renderChainStrip();
+  renderEffects();
+  renderLabConditions();
+}
+async function refreshBench() {
+  try { setBench(await api('/api/bench')); } catch (e) { /* 静默：下一次操作还会再取 */ }
+}
+
+function renderChainStrip() {
+  if (!S.bench || !S.cond) return;
+  const b = S.bench, c = S.cond, pv = S.preview || {};
+  const fr = Number(b.readout.fr_hz) / 1e9, conn = Number(b.readout.connector_vswr);
+  const g = b.qubit_readout.g_mhz, nb = b.qubit_readout.nbar_demo;
+  const minF = pv.min_fidelity != null ? pv.min_fidelity : 0.85;
+  const detHot = Math.abs(c.detune_mhz) > 0.0005, connHot = conn > 1.0005;
+  const fidBad = pv.ok === false, fidKnown = pv.fidelity != null;
+  const labHot = c.scenario !== 'nominal' || fidBad;
+
+  const n1 = `<div class="cc-node ${detHot || connHot ? 'hot' : ''}" data-goto="#link" title="点这里去链路仿真改读出链台架">
+      <div class="cc-step"><b>① 链路仿真</b><span>读出链台架</span></div>
+      <div class="cc-main">fr ${fr.toFixed(3)} GHz · ${detHot ? '失谐 ' + detuneText(c.detune_mhz) : '在目标频点'}</div>
+      <div class="cc-sub">读出链连接器 VSWR ${fmt(conn, 2)}${detHot || connHot ? ' · 已写进台架状态' : ' · 正常'}</div>
+    </div>`;
+  const n2 = `<div class="cc-node ${fidBad ? 'badline' : 'okline'}" data-goto="#qubit" title="点这里去比特仿真改读出旋钮">
+      <div class="cc-step"><b>② 比特仿真</b><span>读出旋钮</span></div>
+      <div class="cc-main">g/2π ${fmt(g, 0)} MHz · n̄ ${fmt(nb, 1)}</div>
+      <div class="cc-sub">${fidKnown ? `设计态预估读出保真度 <b>${fmt(pv.fidelity, 3)}</b>（红线 ${fmt(minF, 2)}，${pv.ok ? '合格' : '不足'}）` : '色散读出 → 读出保真度快检'}</div>
+    </div>`;
+  const scen = c.scenario === 'nominal' ? '正常链路' : `「${c.scenario_cn}」`;
+  const n3 = `<div class="cc-node ${labHot ? 'hot' : ''}" data-goto="#lab" title="点这里去闭环测试台">
+      <div class="cc-step"><b>③ 闭环测试台</b><span>自动继承，不用手填</span></div>
+      <div class="cc-main">${scen} · 失谐 ${detuneText(c.detune_mhz)} · VSWR ${fmt(conn, 2)}</div>
+      <div class="cc-sub">判定 6 条 = 谐振腔 5 条 + 读出保真度快检 1 条${fidKnown ? '（' + (fidBad ? '预估不合格' : '预估合格') + '）' : ''}</div>
+    </div>`;
+  const html = n1 + '<span class="cc-arrow">→</span>' + n2 + '<span class="cc-arrow">→</span>' + n3;
+  const which = { link: 0, qubit: 1, lab: 2 }[S.page];
+  $$('.chain-strip').forEach((el) => {
+    el.innerHTML = html;
+    if (which != null) {
+      const n = el.querySelectorAll('.cc-node')[which];
+      if (n) n.classList.add('cur');
+    }
+  });
+}
+
+function renderEffects() {
+  if (!S.bench || !S.cond) return;
+  const c = S.cond, pv = S.preview || {}, b = S.bench;
+  const minF = pv.min_fidelity != null ? pv.min_fidelity : 0.85;
+  const le = $('#lk-effect');
+  if (le) {
+    const bad = c.scenario !== 'nominal';
+    le.className = 'effect-box' + (bad || pv.ok === false ? ' warn' : '');
+    le.innerHTML = `已写入台架状态 → 闭环测试台按 <b>${bad ? '「' + esc(c.scenario_cn) + '」' : '「正常链路」'}</b> 测：` +
+      `失谐 <b>${detuneText(c.detune_mhz)}</b>（fr ${Number(c.fr_ghz).toFixed(3)} GHz）· 连接器 VSWR <b>${fmt(c.connector_vswr, 2)}</b>；` +
+      `设计态预估读出保真度 <b>${fmt(pv.fidelity, 3)}</b>（红线 ${fmt(minF, 2)}，${pv.ok ? '合格' : '不足'}）` +
+      ` <button class="btn-link" data-goto="#lab">去闭环测试台 →</button>`;
+  }
+  const qe = $('#qb-effect');
+  if (qe) {
+    qe.className = 'effect-box' + (pv.ok === false ? ' warn' : '');
+    qe.innerHTML = `已写入台架状态（g/2π <b>${fmt(b.qubit_readout.g_mhz, 0)} MHz</b>、n̄ <b>${fmt(b.qubit_readout.nbar_demo, 1)}</b>）→ 闭环测试台的读出快检：` +
+      `χ/2π <b>${fmt(pv.chi_mhz, 3)} MHz</b>（按台架读出腔 fr ${(Number(b.readout.fr_hz) / 1e9).toFixed(3)} GHz 算 失谐 Δ）· 设计 κ/2π <b>${fmt(pv.kappa_mhz, 3)} MHz</b> → ` +
+      `预估单次读出保真度 <b>${fmt(pv.fidelity, 3)}</b>（红线 ${fmt(minF, 2)}，${pv.ok ? '合格' : '不足'}）；测试时 κ 换成实测拟合值。` +
+      ` <button class="btn-link" data-goto="#lab">去闭环测试台 →</button>`;
+  }
+}
+
+function renderLabConditions() {
+  const host = $('#lab-cond');
+  if (!host || !S.bench || !S.cond) return;
+  const b = S.bench, c = S.cond, pv = S.preview || {};
+  const minF = pv.min_fidelity != null ? pv.min_fidelity : 0.85;
+  const detHot = Math.abs(c.detune_mhz) > 0.0005, connHot = c.connector_vswr > 1.0005;
+  const fidKnown = pv.fidelity != null, fidBad = pv.ok === false;
+  const item = (k, v, cls = '') => `<div class="cond-item ${cls}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  host.innerHTML = [
+    item('读出腔 fr（来自链路仿真）', Number(c.fr_ghz).toFixed(3) + ' GHz', detHot ? 'hot' : 'ok'),
+    item('测试台失谐（fr − 7.000 GHz）', detHot ? signed(c.detune_mhz, 1, ' MHz') : '0.0 MHz', detHot ? 'hot' : 'ok'),
+    item('读出链连接器 VSWR（链路仿真）', fmt(c.connector_vswr, 2), connHot ? 'hot' : 'ok'),
+    item('测试场景', `<span class="badge ${c.scenario === 'nominal' ? 'ok' : 'bad'}">${esc(c.scenario_cn)}</span>`),
+    item('读出耦合 g/2π（比特仿真）', fmt(b.qubit_readout.g_mhz, 0) + ' MHz'),
+    item('读出光子数 n̄（比特仿真）', fmt(b.qubit_readout.nbar_demo, 1)),
+    item('读出保真度快检 · 设计态预估', fidKnown ? `${fmt(pv.fidelity, 3)} ${fidBad ? '✕ 不合格' : '✓ 合格'}（红线 ≥ ${fmt(minF, 2)}）` : '—', fidBad ? 'bad wide' : 'ok wide'),
+  ].join('');
+  const note = $('#lab-cond-note');
+  if (note) {
+    note.innerHTML = `失谐与连接器 VSWR 来自<a class="btn-link" data-goto="#link">链路仿真</a>的读出链台架；g 与 n̄ 来自<a class="btn-link" data-goto="#qubit">比特仿真</a>的读出旋钮。` +
+      `真正测试时的读出保真度判定用<b>实测拟合 κ</b> + 这组 g、n̄ 现算，上面只是设计态预估；三者任一改了，这里和下次测试都会自动跟着变（不用手填条件）。`;
+  }
+  syncLabInputs();
+}
+
 /* ---------------- 导航 ---------------- */
 function pageFromHash() {
   const h = (location.hash || '#overview').slice(1);
@@ -102,11 +207,12 @@ async function showPage(name) {
   $('#page-title').textContent = PAGES[name][0];
   $('#page-sub').textContent = PAGES[name][1];
   window.scrollTo({ top: 0 });
+  if (S.bench) renderChainStrip();
   try {
     if (name === 'overview') await loadOverview();
-    else if (name === 'link') { if (!S.linkLoaded) await runLink(); }
-    else if (name === 'qubit') { if (!S.qubitLoaded) await runQubit(); }
-    else if (name === 'lab') { updateLabSummary(); renderStages(); drawRampChart(); }
+    else if (name === 'link') { if (!S.linkLoaded) await runLink(); else { await refreshBench(); renderChainStrip(); } }
+    else if (name === 'qubit') { if (!S.qubitLoaded) await runQubit(); else { await refreshBench(); renderChainStrip(); } }
+    else if (name === 'lab') { await refreshBench(); if (S.ov) updateLabSummary(); renderStages(); drawRampChart(); }
     else if (name === 'audit') { const p = S.pendingAudit; S.pendingAudit = null; await loadAuditList(p || S.audit.rel); }
     else if (name === 'report') { const p = S.pendingReport; S.pendingReport = null; await loadReportList(p || S.report.rel); }
   } catch (e) {
@@ -123,6 +229,7 @@ function latestRun(runs, sc) { return runs.find((r) => r.scenario === sc); }
 
 async function loadOverview() {
   S.ov = await api('/api/overview');
+  setBench(S.ov);
   $('#seed-val').textContent = S.ov.seed != null ? S.ov.seed : '—';
   $('#ver-val').textContent = S.ov.version || '—';
   renderOverview();
@@ -210,9 +317,10 @@ function renderOverview() {
 function readLinkParams() {
   return {
     fr_ghz: +$('#lk-fr').value,
-    connector_vswr: +$('#lk-conn').value,
-    adapter_pf: +$('#lk-cap').value,
-    bond_nh: +$('#lk-bond').value,
+    ro_connector_vswr: +$('#lk-roconn').value,
+    xy_connector_vswr: +$('#lk-conn').value,
+    xy_adapter_pf: +$('#lk-cap').value,
+    xy_bond_nh: +$('#lk-bond').value,
   };
 }
 async function runLink() {
@@ -220,12 +328,13 @@ async function runLink() {
   S.linkBusy = true;
   const btn = $('#lk-run');
   spinBtn(btn, true, '仿真中…');
-  $('#lk-status').textContent = '正在计算整链 S21 与自动拟合（约 1.5 秒）…';
+  $('#lk-status').textContent = '正在计算整链 S21、自动拟合与 XY 失配演示（约 1.5 秒）…';
   try {
     const d = await postJSON('/api/link', readLinkParams());
+    setBench(d);
     renderLink(d);
     S.linkLoaded = true;
-    $('#lk-status').textContent = `计算完成，用时 ${d.elapsed_sec} s（纯仿真，无随机噪声）`;
+    $('#lk-status').textContent = `计算完成，用时 ${d.elapsed_sec} s（纯仿真，无随机噪声）· 读出链台架已写入台架状态`;
   } catch (e) {
     $('#lk-status').textContent = '出错：' + e.message;
     toast(e.message);
@@ -242,11 +351,16 @@ function renderLink(d) {
     kpi('拟合 fr', ghz(f.fr_hz) + ' GHz', `真值 ${ghz(d.readout.truth.fr_hz)} GHz · 差 ${signed(err.fr_hz / 1e3, 1, ' kHz')}`, 'ok'),
     kpi('Qi / Qc', Math.round(f.qi).toLocaleString() + ' / ' + Math.round(f.qc).toLocaleString(), `Ql ${fmt(f.ql, 1)} · κ/2π ${fmt(f.kappa_hz / 1e6, 3)} MHz`, ''),
     kpi('拟合残差 RMS', fmt(f.fit_rms_db, 4) + ' dB', `最大 ${fmt(f.fit_max_db, 4)} dB · 迭代 ${f.nfev} 次`, f.fit_rms_db <= 0.5 ? 'ok' : 'warn'),
+    kpi('读出链源端 VSWR（带内最大）', fmt(d.readout.vswr_source_max_over_band, 3),
+      `红线 ≤ ${fmt(lim.vswr_source_max, 2)}（与测试台同一条）· 连接器 VSWR ${fmt(d.params.readout.connector_vswr, 2)}`,
+      d.readout.vswr_source_max_over_band > lim.vswr_source_max ? 'bad' : 'ok'),
   ].join('');
   $('#lk-fig-s21').src = d.figures.s21;
   $('#lk-fig-vswr').src = d.figures.vswr;
   $('#lk-fig-s11').src = d.figures.s11;
   $('#lk-fig-prof').src = d.figures.profile;
+  const vn = $('#lk-vswr-note');
+  if (vn) vn.textContent = '≤ ' + Number(lim.vswr_source_max).toFixed(2);
 
   const rows = d.xy.labels.map((label) => {
     const c = d.xy.cases[label];
@@ -279,6 +393,7 @@ async function runQubit() {
   const btn = $('#qb-run');
   spinBtn(btn, true, '仿真中（约 10 秒）…');
   const t0 = performance.now();
+  $('#qb-status').textContent = '正在计算 Rabi / Ramsey / T1 / Qiskit / 色散读出（约 10 秒）…';
   $('#qb-loading').hidden = false;
   $('#qb-loading-text').textContent = '正在计算 Rabi / Ramsey / T1 / Qiskit / 色散读出… 0.0 s';
   const timer = setInterval(() => {
@@ -286,10 +401,12 @@ async function runQubit() {
   }, 200);
   try {
     const start = await postJSON('/api/qubit', readQubitParams());
+    setBench(start);
     const job = await pollJob(start.job_id, 400);
+    setBench(job.result);
     renderQubit(job.result);
     S.qubitLoaded = true;
-    $('#qb-status').textContent = `计算完成，用时 ${job.elapsed} s`;
+    $('#qb-status').textContent = `计算完成，用时 ${job.elapsed} s · g / n̄ 已写入台架状态`;
   } catch (e) {
     $('#qb-status').textContent = '出错：' + e.message;
     toast(e.message);
@@ -331,22 +448,24 @@ function renderQubit(r) {
   set('#qb-fig-fid', 'readout_fidelity');
 }
 
-/* ---------------- 闭环测试台 ---------------- */
-function labPreset() {
-  const b = $('#lab-preset button.on');
-  return b ? b.dataset.preset : 'nominal';
-}
-function labPresetParams() {
-  const p = labPreset();
-  if (p === 'custom') return { detune_mhz: +$('#lb-detune').value, connector_vswr: +$('#lb-conn').value };
-  const pr = S.ov.defaults.workflow.presets[p] || S.ov.defaults.workflow.presets.nominal;
-  return { detune_mhz: pr.detune_mhz, connector_vswr: pr.connector_vswr };
+/* ---------------- 闭环测试台 ----------------
+ * 测试条件（失谐 / 连接器 VSWR / 比特读出旋钮）不再由测试台自己填：
+ * 全部由台架状态派生（见上方 setBench / renderLabConditions）。测试台只调自己的
+ * 红线与爬坡，跑完写回台架状态（链路图 VSWR 红线跟着走）。 */
+function syncLabInputs() {
+  if (!S.bench || !S.bench.workflow) return;
+  const wf = S.bench.workflow;
+  $('#lb-lim-vswr').value = wf.limits.vswr_source_max;
+  $('#lb-lim-fwd').value = wf.limits.p_forward_sample_max_dbm;
+  $('#lb-lim-ref').value = wf.limits.p_reflected_sample_max_dbm;
+  $('#lb-ramp-start').value = wf.ramp.start_dbm;
+  $('#lb-ramp-stop').value = wf.ramp.stop_dbm;
+  $('#lb-ramp-step').value = wf.ramp.step_db;
+  S.lab.lim = Object.assign({}, wf.limits);
+  S.lab.ramp = { start_dbm: wf.ramp.start_dbm, stop_dbm: wf.ramp.stop_dbm, step_db: wf.ramp.step_db };
 }
 function readLabPayload() {
-  const pp = labPresetParams();
   return {
-    detune_mhz: pp.detune_mhz,
-    connector_vswr: pp.connector_vswr,
     limits: {
       vswr_source_max: +$('#lb-lim-vswr').value,
       p_forward_sample_max_dbm: +$('#lb-lim-fwd').value,
@@ -357,35 +476,12 @@ function readLabPayload() {
 }
 function updateLabSummary() {
   if (!S.ov) return;
-  const d = S.ov.defaults.workflow;
-  const pp = labPresetParams();
-  const bits = [];
-  bits.push(Math.abs(pp.detune_mhz) < 1e-9
-    ? '谐振腔在目标频点'
-    : `读出腔失谐 <b>${signed(pp.detune_mhz, 1)} MHz</b>（fr = ${fmt(d.target_fr_ghz + pp.detune_mhz / 1000, 6)} GHz）`);
-  bits.push(pp.connector_vswr <= 1.0005
-    ? '源端口连接器正常（VSWR 1.00）'
-    : `源端口连接器 VSWR <b>${fmt(pp.connector_vswr, 2)}</b>`);
-  $('#lab-preset-note').innerHTML = bits.join(' · ');
   if (!S.lab.running && S.lab.finished) {
-    $('#lab-status').textContent = '参数已更新，点击“开始闭环测试”重新运行。';
+    $('#lab-status').textContent = '台架条件或红线已更新，点击“开始闭环测试”重新运行。';
   }
 }
 
 function bindLab() {
-  $$('#lab-preset button').forEach((b) => b.addEventListener('click', () => {
-    if (S.lab.running) return;
-    $$('#lab-preset button').forEach((x) => x.classList.toggle('on', x === b));
-    const p = b.dataset.preset;
-    $('#lab-custom').hidden = (p !== 'custom');
-    if (p !== 'custom') {
-      const pr = S.ov.defaults.workflow.presets[p] || S.ov.defaults.workflow.presets.nominal;
-      setRange('lb-detune', pr.detune_mhz, 1);
-      setRange('lb-conn', pr.connector_vswr, 2);
-    }
-    updateLabSummary();
-  }));
-  ['lb-detune', 'lb-conn'].forEach((id) => $('#' + id).addEventListener('input', updateLabSummary));
   ['lb-lim-vswr', 'lb-lim-fwd', 'lb-lim-ref'].forEach((id) => $('#' + id).addEventListener('change', () => {
     if (S.lab.running) return;
     S.lab.lim = { vswr_source_max: +$('#lb-lim-vswr').value, p_forward_sample_max_dbm: +$('#lb-lim-fwd').value, p_reflected_sample_max_dbm: +$('#lb-lim-ref').value };
@@ -446,6 +542,7 @@ async function startLab() {
   try {
     const start = await postJSON('/api/workflow', payload);
     S.lab.jobId = start.job_id;
+    if (start.bench) { S.bench = start.bench; S.cond = start.conditions; if (start.preview) S.preview = start.preview; renderChainStrip(); renderEffects(); }
     $('#lab-status').textContent = `场景：${start.description}`;
     for (;;) {
       const j = await api('/api/jobs/' + encodeURIComponent(S.lab.jobId));
@@ -463,6 +560,7 @@ async function startLab() {
   } finally {
     clearInterval(S.lab.tick);
     S.lab.running = false;
+    if (S.lab.finished) syncLabInputs();          // 回填生效后的红线 / 爬坡（例如步长被自动加大）
     spinBtn(btn, false);
   }
 }
@@ -642,8 +740,10 @@ function finalizeLab(job) {
   } else if (r.fit) {
     const f = r.fit;
     const bad = (r.judgements || []).filter((j) => !j.ok).map((j) => j.criterion);
+    const fidRow = (r.judgements || []).find((j) => String(j.criterion || '').indexOf('读出保真度') === 0);
     vt.innerHTML = `<span class="badge ${r.overall_pass ? 'ok' : 'bad'}">${r.overall_pass ? '全部合格' : '不合格：' + esc(bad.join('、'))}</span>` +
-      `<span>拟合 fr <b>${ghz(f.fr_hz)} GHz</b> · Qi <b>${Math.round(f.qi).toLocaleString()}</b> · Qc <b>${Math.round(f.qc).toLocaleString()}</b> · 残差 <b>${fmt(f.fit_rms_db, 4)} dB</b></span>`;
+      `<span>拟合 fr <b>${ghz(f.fr_hz)} GHz</b> · Qi <b>${Math.round(f.qi).toLocaleString()}</b> · Qc <b>${Math.round(f.qc).toLocaleString()}</b> · 残差 <b>${fmt(f.fit_rms_db, 4)} dB</b>` +
+      (fidRow ? ` · 读出保真度 <b>${fmt(fidRow.value, 3)}</b>（红线 ≥ ${esc(String(fidRow.target).replace(/^≥\s*/, ''))}）` : '') + '</span>';
   } else {
     vt.innerHTML = '<span class="badge">—</span>';
   }
@@ -651,11 +751,13 @@ function finalizeLab(job) {
   /* ---- 明细卡：判定表 / 联锁 / 诊断 ---- */
   const jw = $('#lab-judge');
   if ((r.judgements || []).length) {
+    const fidRow = (r.judgements || []).find((j) => String(j.criterion || '').indexOf('读出保真度') === 0);
     jw.innerHTML = `<table><thead><tr><th>判据</th><th class="num">实测</th><th>规格</th><th>结果</th></tr></thead><tbody>` +
       r.judgements.map((j) => {
         const val = j.display || (isNum(j.value) ? fmt(j.value, 4) : (j.value == null ? '—' : String(j.value)));
         return `<tr><td>${esc(j.criterion)}</td><td class="num">${esc(val)}</td><td>${esc(j.target)}</td><td>${j.ok ? '<span class="badge ok">合格</span>' : '<span class="badge bad">不合格</span>'}</td></tr>`;
-      }).join('') + '</tbody></table>';
+      }).join('') + '</tbody></table>' +
+      (fidRow ? `<div class="judge-note ${fidRow.ok ? '' : 'bad'}"><b>读出保真度快检怎么算的：</b>${esc(fidRow.message)}。（κ 取本次拟合值，χ 用拟合 fr 与比特仿真的 g、α、f01，n̄ 取比特仿真的读出旋钮；与比特页色散读出同一套蒙特卡洛算法与种子）</div>` : '');
   } else {
     jw.innerHTML = '<div class="empty">未进入判定阶段（自检联锁，未扫频）。</div>';
   }
@@ -813,34 +915,23 @@ function bindReport() {
   $('#rp-reload').addEventListener('click', () => { loadReportList($('#rp-select').value || S.report.rel).catch((e) => toast(e.message)); });
 }
 
-/* ---------------- 默认值 ---------------- */
+/* ---------------- 默认值（台架状态 → 各页输入框初值） ---------------- */
 function applyDefaults() {
   const d = S.ov.defaults;
-  setRange('lk-fr', d.link.fr_ghz, 3);
-  setRange('lk-conn', d.link.connector_vswr, 2);
-  setRange('lk-cap', d.link.adapter_pf, 2);
-  setRange('lk-bond', d.link.bond_nh, 1);
+  const b = S.bench || {};
+  const ro = b.readout || {}, xy = b.xy_demo || {}, qr = b.qubit_readout || {};
+  setRange('lk-fr', ro.fr_hz != null ? ro.fr_hz / 1e9 : d.resonator.fr_ghz, 3);
+  setRange('lk-roconn', ro.connector_vswr != null ? ro.connector_vswr : 1.0, 2);
+  setRange('lk-conn', xy.connector_vswr != null ? xy.connector_vswr : 2.2, 2);
+  setRange('lk-cap', xy.adapter_pf != null ? xy.adapter_pf : 0.5, 2);
+  setRange('lk-bond', xy.bond_nh != null ? xy.bond_nh : 4.0, 1);
   setRange('qb-rabi', d.qubit.rabi_drive_mhz, 1);
   setRange('qb-ramsey', d.qubit.ramsey_detuning_mhz, 2);
   setRange('qb-t1', d.qubit.t1_us, 0);
   setRange('qb-t2', d.qubit.t2star_us, 2);
-  setRange('qb-nbar', d.qubit.nbar_demo, 1);
-  setRange('qb-g', d.qubit.g_mhz, 0);
-  $('#lb-lim-vswr').value = d.workflow.limits.vswr_source_max;
-  $('#lb-lim-fwd').value = d.workflow.limits.p_forward_sample_max_dbm;
-  $('#lb-lim-ref').value = d.workflow.limits.p_reflected_sample_max_dbm;
-  $('#lb-ramp-start').value = d.workflow.ramp.start_dbm;
-  $('#lb-ramp-stop').value = d.workflow.ramp.stop_dbm;
-  $('#lb-ramp-step').value = d.workflow.ramp.step_db;
-  const pr = d.workflow.presets.nominal;
-  setRange('lb-detune', pr.detune_mhz, 1);
-  setRange('lb-conn', pr.connector_vswr, 2);
-  S.lab.lim = {
-    vswr_source_max: +d.workflow.limits.vswr_source_max,
-    p_forward_sample_max_dbm: +d.workflow.limits.p_forward_sample_max_dbm,
-    p_reflected_sample_max_dbm: +d.workflow.limits.p_reflected_sample_max_dbm,
-  };
-  S.lab.ramp = { start_dbm: +d.workflow.ramp.start_dbm, stop_dbm: +d.workflow.ramp.stop_dbm };
+  setRange('qb-nbar', qr.nbar_demo != null ? qr.nbar_demo : d.qubit.nbar_demo, 1);
+  setRange('qb-g', qr.g_mhz != null ? qr.g_mhz : d.qubit.g_mhz, 0);
+  syncLabInputs();
   S.lab.pts = [];
   updateLabSummary();
   renderStages();
@@ -857,6 +948,8 @@ function bindGlobal() {
   $('#qb-run').addEventListener('click', runQubit);
   $('#ov-refresh').addEventListener('click', () => { loadOverview().catch((e) => toast(e.message)); });
   document.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-goto]');
+    if (g) { go(g.dataset.goto); return; }
     const a = e.target.closest('[data-open-audit]');
     if (a) { S.pendingAudit = a.dataset.openAudit || null; go('#audit'); return; }
     const r = e.target.closest('[data-open-report]');
@@ -871,6 +964,7 @@ async function init() {
   bindAudit();
   bindReport();
   S.ov = await api('/api/overview');
+  setBench(S.ov);
   $('#seed-val').textContent = S.ov.seed != null ? S.ov.seed : '—';
   $('#ver-val').textContent = S.ov.version || '—';
   applyDefaults();
