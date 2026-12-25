@@ -1,4 +1,4 @@
-"""命令行入口：``qltwin link|qubit|workflow|replay|verify-audit|all|ui``。"""
+"""命令行入口：``qltwin link|qubit|workflow|analyze|replay|verify-audit|all|ui``。"""
 from __future__ import annotations
 
 import argparse
@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from .config import load_config
-from .workflow import run_test
+from .workflow import _json_finite, run_test
 
 
 def _cmd_link(args) -> int:
@@ -54,17 +54,42 @@ def _print_run(res) -> None:
         print(f"[workflow] 拟合：fr = {f.fr_hz/1e9:.6f} GHz, Ql = {f.ql:.1f}, Qi = {f.qi:.0f}, Qc = {f.qc:.0f}, "
               f"陷波 {f.notch_depth_db:.2f} dB, 残差 {f.fit_rms_db:.4f} dB")
         bad = [j.criterion for j in res.judgements if not j.ok]
-        print(f"[workflow] 判定：{'全部合格' if res.overall_pass else '不合格 → ' + '、'.join(bad)}")
+        if bad:
+            verdict = "不合格 → " + "、".join(bad)
+        elif res.guarded_mode and res.guard_rejections:
+            verdict = "预防保护提前停止（判定项均合格，未走到最高档）"
+        else:
+            verdict = "全部合格"
+        print(f"[workflow] 判定：{verdict}")
     else:
-        print("[workflow] 自检联锁：未扫频")
+        print("[workflow] 自检保护停止，未扫频" if res.guarded_mode else "[workflow] 自检联锁：未扫频")
     print(f"[workflow] 诊断：{res.diagnosis[0]}")
     if res.trip:
         t = res.trip
         print(f"[workflow] 联锁：触发于 {t['stage']}（{t['reason']}）；仪器回读 status={t['instrument_status']} "
               f"output={t['output_on']} power={t['power_dbm']:.1f} dBm；加功率被拒={bool(t.get('refusal'))}")
+    elif res.guarded_mode:
+        print("[workflow] 联锁：硬件联锁未触发（预防保护模式，拒绝不锁存）")
     else:
         print("[workflow] 联锁：爬坡全程未触发")
     print(f"[workflow] 爬坡档位：{len(res.ramp_steps)}；审计：{res.audit_verify.get('n')} 条，链校验 ok={res.audit_verify.get('ok')}")
+    if res.guarded_mode:
+        print(f"[workflow] 保护模式：受保护（--guarded）；预防拒绝 {len(res.guard_rejections)} 条，"
+              f"硬件联锁锁存={'有' if res.trip else '无'}；退出关断确认="
+              f"{'OK' if (res.shutdown_report or {}).get('output_confirmed_off') else '未确认/失败'}")
+        for rej in res.guard_rejections:
+            print(f"[workflow] 预防拒绝：{rej['stage']} / {rej['phase']} / {rej['power_command']} / {rej['reason']} → {rej['message']}")
+    else:
+        print("[workflow] 保护模式：经典联锁（默认；预防保护未启用）")
+    if res.readout_compare:
+        rc = res.readout_compare
+        off = {r["offset_mhz"]: r for r in rc["rows"]}
+        c0 = off.get(0.0, {})
+        c12 = off.get(12.0, {})
+        print(f"[workflow] 读出对照（固定驱动 ε={rc['drive_mhz']:.4f} MHz，非实测保真度）："
+              f"定频 |Δα| 0 MHz={c0.get('fixed_separation', float('nan')):.4f} → +12 MHz="
+              f"{c12.get('fixed_separation', float('nan')):.4f}；跟踪 +12 MHz="
+              f"{c12.get('tracked_separation', float('nan')):.4f}（√光子数）")
     print(f"[workflow] 报告：{res.report_path}")
     for name, p in res.figures.items():
         print(f"[workflow] 图[{name}]：{p}")
@@ -74,8 +99,51 @@ def _cmd_workflow(args) -> int:
     cfg = load_config(args.config)
     scenarios = list(cfg["scenarios"]) if args.scenario == "all" else [args.scenario]
     for sc in scenarios:
-        res = run_test(cfg, sc, args.out)
+        res = run_test(cfg, sc, args.out, guarded=args.guarded)
         _print_run(res)
+    return 0
+
+
+def _cmd_analyze(args) -> int:
+    """本地 .s2p 文件分析：读 S21 + 调用现有 fit_resonator（离线，不接仪器，无内置实测）。"""
+    from .touchstone import TouchstoneError, analyze_touchstone, read_touchstone
+
+    try:
+        data = read_touchstone(args.file)
+        fit = analyze_touchstone(args.file, f_center_guess=args.f_center_guess)
+    except TouchstoneError as exc:
+        print(f"[analyze] 拒绝：{exc}", file=sys.stderr)
+        return 2
+
+    # 落在 <out>/tmp/analyze/（.gitignore 已忽略），避免污染已跟踪的 outputs/reports/
+    out = Path(args.out) / "tmp" / "analyze"
+    out.mkdir(parents=True, exist_ok=True)
+    payload = _json_finite({
+        "source": str(Path(args.file).resolve()),
+        "data_source": "本地 .s2p 文件（合成夹具或用户提供；本命令不下载、不内置实测数据）",
+        "scope": "仅支持单行九列 .s2p / S 参数 / MA、RI、DB 子集",
+        "n_points": len(data),
+        "frequency_unit": data.frequency_unit,
+        "data_format": data.data_format,
+        "freq_start_hz": float(data.freq_hz[0]),
+        "freq_stop_hz": float(data.freq_hz[-1]),
+        "z0_port1_ohm": data.z0_ohm,
+        "z0_note": "z0_ohm 为第一端口参考阻抗；不同端口阻抗未分别展示",
+        "s21_direction": "S21 = 端口1入射→端口2输出（network.s[:,1,0]），未与 S12 转置",
+        "s21_first": [float(data.s21[0].real), float(data.s21[0].imag)],
+        "s12_first": [float(data.s12[0].real), float(data.s12[0].imag)],
+        "fit": fit.to_dict(),
+        "hardware_verified": False,
+    })
+    path = out / f"analyze-{Path(args.file).stem}.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+    print(f"[analyze] 文件：{args.file}｜{len(data)} 点｜频率 {data.freq_hz[0]/1e9:.6f}–{data.freq_hz[-1]/1e9:.6f} GHz"
+          f"｜{data.frequency_unit.upper()} {data.data_format.upper()}｜Z0(端口1) = {data.z0_ohm:g} Ω")
+    print(f"[analyze] 方向：S21 = 端口1入射→端口2输出（未与 S12 转置）；"
+          f"首点 S21 = {data.s21[0]:.5g}，S12 = {data.s12[0]:.5g}")
+    print(f"[analyze] 拟合：fr = {fit.fr_hz/1e9:.6f} GHz, Ql = {fit.ql:.1f}, Qi = {fit.qi:.0f}, Qc = {fit.qc:.0f}, "
+          f"κ/2π = {fit.kappa_hz/1e6:.3f} MHz, 陷波 {fit.notch_depth_db:.2f} dB, 残差 {fit.fit_rms_db:.4f} dB")
+    print(f"[analyze] 结果：{path}（离线解析/拟合，非实测验证）")
     return 0
 
 
@@ -129,7 +197,8 @@ def _cmd_all(args) -> int:
         "runs": runs,
         "audit_verify": verify,
     }
-    (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    (out / "summary.json").write_text(
+        json.dumps(_json_finite(summary), ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
     print(f"[all] 审计日志 {len(verify)} 个，全部校验通过 = {ok}")
     print(f"[all] 汇总：{out / 'summary.json'}")
     return 0 if ok else 1
@@ -162,7 +231,15 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("workflow", help="闭环：自检→扫频→拟合→判定→诊断→爬坡→联锁→报告")
     common(sp)
     sp.add_argument("--scenario", default="all", help="场景名或 all")
+    sp.add_argument("--guarded", action="store_true", default=None,
+                    help="启用受保护预防模式（预测超限前拒绝下发；退出关断并回读原始 OUTP?）；不传则取配置 interlock.guarded_default")
     sp.set_defaults(func=_cmd_workflow)
+
+    sp = sub.add_parser("analyze", help="读取本地 .s2p 文件并拟合谐振腔（离线，不接仪器）")
+    common(sp)
+    sp.add_argument("file", help="本地 2 端口 .s2p 文件路径")
+    sp.add_argument("--f-center-guess", type=float, default=None, help="拟合中心频率初值（Hz，可选）")
+    sp.set_defaults(func=_cmd_analyze)
 
     sp = sub.add_parser("replay", help="用录制的 SCPI 轨迹离线回放重跑")
     common(sp)

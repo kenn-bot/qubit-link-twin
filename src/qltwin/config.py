@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import copy
+from decimal import Decimal
 import json
 from pathlib import Path
 from typing import Any
@@ -56,10 +57,26 @@ def scenario_config(cfg: dict, scenario: str) -> dict:
     return apply_overrides(cfg, sc.get("overrides", {}))
 
 
+def parse_guarded(value: object) -> bool:
+    """JSON 布尔值及明确的文本开关。非法输入不能隐式降级。"""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        key = value.strip().lower()
+        if key in ("true", "on", "1"):
+            return True
+        if key in ("false", "off", "0"):
+            return False
+    raise ValueError("guarded 必须是布尔值或明确的开关文本")
+
+
 def ramp_setpoints(ramp_cfg: dict) -> list[float]:
-    """按 起/止/步长 生成功率爬坡设定值（含端点，确定性浮点）。"""
-    start, stop, step = float(ramp_cfg["start_dbm"]), float(ramp_cfg["stop_dbm"]), float(ramp_cfg["step_db"])
-    if step <= 0 or stop < start:
+    """按 起/止/步长 生成功率爬坡设定值（仅当步长整除范围时包含终点）。"""
+    start, stop, step = (Decimal(str(ramp_cfg[k])) for k in ("start_dbm", "stop_dbm", "step_db"))
+    if not all(x.is_finite() for x in (start, stop, step)) or step <= 0 or stop < start:
         raise ValueError(f"非法爬坡参数: {ramp_cfg}")
-    n = int(round((stop - start) / step)) + 1
-    return [round(start + i * step, 6) for i in range(n)]
+    # 与 SCPI 的 .3f 保持一致，不能先按未量化值预检再向上舍入。
+    if any(x != x.quantize(Decimal("0.001")) for x in (start, stop, step)):
+        raise ValueError("功率及步长必须符合 SCPI 的 0.001 dB 分辨率")
+    n = int((stop - start) // step) + 1
+    return [float(start + i * step) for i in range(n)]

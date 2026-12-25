@@ -21,7 +21,7 @@ const S = {
   bench: null, cond: null, preview: null,
   linkLoaded: false, linkBusy: false,
   qubitLoaded: false, qubitBusy: false,
-  lab: { running: false, finished: false, jobId: null, rendered: 0, events: [], pts: [], lim: null, ramp: null, result: null, tick: null, started: 0 },
+  lab: { guardedChoice: null, running: false, finished: false, jobId: null, rendered: 0, events: [], pts: [], lim: null, ramp: null, result: null, tick: null, started: 0 },
   audit: { rel: null, banner: null, files: [] },
   report: { rel: null },
   pendingAudit: null, pendingReport: null,
@@ -213,10 +213,10 @@ function renderOverview() {
   const cards = [];
   if (nom && nom.fit) {
     const f = nom.fit;
-    cards.push(kpi('闭环拟合 fr', ghz(f.fr_hz) + ' GHz', `偏差 ${signed((f.fr_hz - targetHz) / 1e3, 1, ' kHz')} · 残差 ${fmt(f.fit_rms_db, 4)} dB`, nom.overall_pass ? 'ok' : ''));
-    cards.push(kpi('指标判定', nom.sweep_executed ? (nom.overall_pass ? '全部合格' : '不合格') : '自检未过',
+    cards.push(kpi('闭环拟合 fr', ghz(f.fr_hz) + ' GHz', `偏差 ${signed((f.fr_hz - targetHz) / 1e3, 1, ' kHz')} · 残差 ${fmt(f.fit_rms_db, 4)} dB`, (nom.metrics_pass ?? nom.overall_pass) ? 'ok' : ''));
+    cards.push(kpi('指标判定', nom.sweep_executed ? ((nom.metrics_pass ?? nom.overall_pass) ? '全部合格' : '不合格') : '自检未过',
       `Qi ${Math.round(f.qi).toLocaleString()} · Qc ${Math.round(f.qc).toLocaleString()} · 陷波 ${fmt(f.notch_depth_db, 2)} dB`,
-      nom.overall_pass ? 'ok' : 'bad'));
+      (nom.metrics_pass ?? nom.overall_pass) ? 'ok' : 'bad'));
   } else {
     cards.push(kpi('闭环拟合 fr', '—', '还没有闭环运行'));
     cards.push(kpi('指标判定', '—', '还没有闭环运行'));
@@ -224,6 +224,8 @@ function renderOverview() {
   if (nom && nom.trip) {
     const t = nom.trip;
     cards.push(kpi('安全联锁', '已锁存 · ' + String(t.stage || ''), String(t.reason || '').split(';')[0].trim(), 'bad'));
+  } else if (nom?.guard_rejections?.length) {
+    cards.push(kpi('安全联锁', '保护提前停止', '未锁存', 'warn'));
   } else if (nom) {
     cards.push(kpi('安全联锁', '未触发', '爬坡全程都在红线内', 'ok'));
   } else {
@@ -246,14 +248,14 @@ function renderOverview() {
     }
     let badge;
     if (!r.sweep_executed) badge = '<span class="badge bad">自检未过 · 未扫频</span>';
-    else if (r.overall_pass) badge = '<span class="badge ok">全部合格</span>';
+    else if ((r.metrics_pass ?? r.overall_pass)) badge = '<span class="badge ok">全部合格</span>';
     else badge = '<span class="badge bad">不合格</span>';
     const f = r.fit || {};
     const av = r.audit_verify || {};
     return `<div class="sc-card">
       <div class="sc-top"><span class="sc-name">${cn}</span>${badge}</div>
       <div class="sc-line"><span>拟合 fr</span><b>${r.fit ? ghz(f.fr_hz) + ' GHz' : '—（未扫频）'}</b></div>
-      <div class="sc-line"><span>安全联锁</span><b>${r.trip ? '已锁存 · ' + esc(String(r.trip.stage)) : '未触发'}</b></div>
+      <div class="sc-line"><span>安全联锁</span><b>${r.trip ? '已锁存 · ' + esc(String(r.trip.stage)) : r.guard_rejections?.length ? '保护提前停止 · 未锁存' : '未触发'}</b></div>
       <div class="sc-line"><span>审计日志</span><b>${av.n != null ? av.n + ' 条 · ' + (av.ok ? '通过' : '断链') : '—'}</b></div>
       <div class="sc-actions">
         <button class="btn-link" data-open-audit="${esc(r.audit_rel || '')}">看审计日志</button>
@@ -266,14 +268,14 @@ function renderOverview() {
     const f = r.fit || {};
     const av = r.audit_verify || {};
     const judge = !r.sweep_executed ? '<span class="badge bad">自检未过</span>'
-      : (r.overall_pass ? '<span class="badge ok">合格</span>' : '<span class="badge bad">不合格</span>');
+      : ((r.metrics_pass ?? r.overall_pass) ? '<span class="badge ok">合格</span>' : '<span class="badge bad">不合格</span>');
     const when = String(r.started_at || '').replace('T', ' ').slice(0, 19);
     return `<tr>
       <td>${esc(when)}<div class="hint">${r.scope === 'ui' ? '操作台' : '命令行'} · ${esc(r.scenario_cn || r.scenario || '')}</div></td>
       <td class="mono">${esc(r.run_id || '')}</td>
       <td class="num">${r.fit ? ghz(f.fr_hz) + ' GHz' : '—'}</td>
       <td>${judge}</td>
-      <td>${r.trip ? '已锁存 · ' + esc(String(r.trip.stage)) : '未触发'}</td>
+      <td>${r.trip ? '已锁存 · ' + esc(String(r.trip.stage)) : r.guard_rejections?.length ? '保护提前停止 · 未锁存' : '未触发'}</td>
       <td>${av.n != null ? av.n + ' 条 ' + (av.ok ? '✓' : '✕') : '—'}</td>
       <td><button class="btn-link" data-open-report="${esc(r.report_rel || '')}">报告</button><button class="btn-link" data-open-audit="${esc(r.audit_rel || '')}">审计</button></td>
     </tr>`;
@@ -429,6 +431,8 @@ function syncLabInputs() {
   $('#lb-ramp-start').value = wf.ramp.start_dbm;
   $('#lb-ramp-stop').value = wf.ramp.stop_dbm;
   $('#lb-ramp-step').value = wf.ramp.step_db;
+  // 用户明确选择后，异步返回的旧台架快照不能再覆盖该选择。
+  $('#lb-guarded').checked = S.lab.guardedChoice ?? !!wf.guarded;
   S.lab.lim = Object.assign({}, wf.limits);
   S.lab.ramp = { start_dbm: wf.ramp.start_dbm, stop_dbm: wf.ramp.stop_dbm, step_db: wf.ramp.step_db };
 }
@@ -440,6 +444,7 @@ function readLabPayload() {
       p_reflected_sample_max_dbm: +$('#lb-lim-ref').value,
     },
     ramp: { start_dbm: +$('#lb-ramp-start').value, stop_dbm: +$('#lb-ramp-stop').value, step_db: +$('#lb-ramp-step').value },
+    guarded: !!( $('#lb-guarded') && $('#lb-guarded').checked ),
   };
 }
 function updateLabSummary() {
@@ -450,6 +455,9 @@ function updateLabSummary() {
 }
 
 function bindLab() {
+  $('#lb-guarded').addEventListener('change', (event) => {
+    S.lab.guardedChoice = event.target.checked;
+  });
   ['lb-lim-vswr', 'lb-lim-fwd', 'lb-lim-ref'].forEach((id) => $('#' + id).addEventListener('change', () => {
     if (S.lab.running) return;
     S.lab.lim = { vswr_source_max: +$('#lb-lim-vswr').value, p_forward_sample_max_dbm: +$('#lb-lim-fwd').value, p_reflected_sample_max_dbm: +$('#lb-lim-ref').value };
@@ -487,6 +495,7 @@ function resetLabUI(payload) {
   const vt = $('#lab-verdict'); vt.className = 'verdict hidden'; vt.innerHTML = '';
   $('#lab-detail-card').hidden = true;
   $('#lab-fig-card').hidden = true;
+  if ($('#lab-compare-card')) $('#lab-compare-card').hidden = true;
   $('#lab-progress-title').textContent = '测试进行中';
   $('#lab-elapsed').textContent = '0.0 s';
   renderStages();
@@ -568,7 +577,7 @@ function appendEventRow(box, ev) {
 function stageStates() {
   const evs = S.lab.events;
   const seen = (n) => evs.some((e) => e.event === n);
-  const tripEv = evs.find((e) => e.event === 'interlock_triggered');
+  const tripEv = evs.find((e) => e.event === 'interlock_triggered' || e.event === 'preventive_stop');
   const tripStage = tripEv ? String(tripEv.stage || '') : null;
   const noTripDone = seen('ramp_completed_no_trip');
   const finished = S.lab.finished;
@@ -586,7 +595,7 @@ function stageStates() {
   else if (noTripDone) st.ramp = 'done';
   else if (seen('ramp_start') || seen('diagnosis')) st.ramp = 'active';
   else st.ramp = 'pending';
-  if (tripStage === 'self_check') { st.fit = 'skip'; st.judge = 'skip'; st.diag = 'skip'; st.ramp = 'skip'; }
+  if (tripStage === 'self_check') { st.fit = 'skip'; st.judge = 'skip'; st.diag = seen('diagnosis') ? 'done' : 'skip'; st.ramp = 'skip'; }
   if (seen('interlock_triggered')) st.interlock = (seen('power_change_refused') || seen('interlock_latched')) ? 'fail' : 'active';
   else if (noTripDone || finished) st.interlock = 'skip';
   else if (seen('ramp_start')) st.interlock = 'active';
@@ -677,10 +686,33 @@ function finalizeLab(job) {
   renderStages();
   if (!r) { toast('任务完成但没有返回结果'); return; }
 
-  /* ---- 联锁横幅 ---- */
+  /* ---- 保护模式 / 联锁横幅：区分「预防拒绝」与「硬件联锁锁存」 ---- */
   const bn = $('#lab-banner');
   const trip = r.trip;
-  if (trip) {
+  const rejs = r.guard_rejections || [];
+  const sr = r.shutdown_report;
+  const exitLine = sr
+    ? `输出关断确认 <code>${esc(String(sr.output_confirmed_off))}</code> · 已关闭 <code>${esc(String(sr.closed))}</code>` +
+      (sr.failures && sr.failures.length ? ` · 失败 ${esc(sr.failures.map((f) => f.step + ':' + f.message).join('；'))}` : '')
+    : '退出保护报告缺失';
+  if (r.guarded_mode) {
+    if (rejs.length) {
+      const last = rejs[rejs.length - 1];
+      bn.className = 'banner warn';
+      bn.innerHTML = `<div class="banner-ico">!</div><div>
+        <div class="banner-title">预防保护拒绝（未触发硬件联锁锁存）</div>
+        <div class="banner-sub">阶段 <code>${esc(last.stage)}</code> · 功率${esc(last.power_command || '状态未知')} · <code>${esc(last.phase)}</code> · 原因 <code>${esc(last.reason)}</code></div>
+        <div class="banner-sub">${esc(last.message)}</div>
+        <div class="banner-sub">${exitLine}</div>
+      </div>`;
+    } else {
+      bn.className = 'banner ok';
+      bn.innerHTML = `<div class="banner-ico">✓</div><div>
+        <div class="banner-title">预防保护模式：全程预测与回读合格（未触发硬件联锁锁存）</div>
+        <div class="banner-sub">${exitLine}</div>
+      </div>`;
+    }
+  } else if (trip) {
     const ref = trip.refusal;
     bn.className = 'banner bad';
     bn.innerHTML = `<div class="banner-ico">!</div><div>
@@ -708,7 +740,7 @@ function finalizeLab(job) {
     const f = r.fit;
     const bad = (r.judgements || []).filter((j) => !j.ok).map((j) => j.criterion);
     const fidRow = (r.judgements || []).find((j) => String(j.criterion || '').indexOf('读出保真度') === 0);
-    vt.innerHTML = `<span class="badge ${r.overall_pass ? 'ok' : 'bad'}">${r.overall_pass ? '全部合格' : '不合格：' + esc(bad.join('、'))}</span>` +
+    vt.innerHTML = `<span class="badge ${(r.metrics_pass ?? r.overall_pass) ? 'ok' : 'bad'}">${(r.metrics_pass ?? r.overall_pass) ? '全部合格' : '不合格：' + esc(bad.join('、'))}</span>` +
       `<span>拟合 fr <b>${ghz(f.fr_hz)} GHz</b> · Qi <b>${Math.round(f.qi).toLocaleString()}</b> · Qc <b>${Math.round(f.qc).toLocaleString()}</b> · 残差 <b>${fmt(f.fit_rms_db, 4)} dB</b>` +
       (fidRow ? ` · 读出保真度 <b>${fmt(fidRow.value, 3)}</b>（红线 ≥ ${esc(String(fidRow.target).replace(/^≥\s*/, ''))}）` : '') + '</span>';
   } else {
@@ -724,11 +756,22 @@ function finalizeLab(job) {
         return `<tr><td>${esc(j.criterion)}</td><td class="num">${esc(val)}</td><td>${esc(j.target)}</td><td>${j.ok ? '<span class="badge ok">合格</span>' : '<span class="badge bad">不合格</span>'}</td></tr>`;
       }).join('') + '</tbody></table>';
   } else {
-    jw.innerHTML = '<div class="empty">未进入判定阶段（自检联锁，未扫频）。</div>';
+    jw.innerHTML = '<div class="empty">未进入判定阶段（自检停止，未扫频）。</div>';
   }
 
   const il = $('#lab-interlock');
-  if (trip) {
+  if (r.guarded_mode) {
+    const rejectHtml = rejs.length
+      ? rejs.map((j) => `<div class="banner-sub"><code>${esc(j.stage)}</code> / <code>${esc(j.phase)}</code> / ${esc(j.power_command || '状态未知')} / <code>${esc(j.reason)}</code>：${esc(j.message)}（未锁存）</div>`).join('')
+      : '<div class="hint">无预防拒绝；所有已下发档位预测与回读均合格。</div>';
+    il.innerHTML = `<dl class="kv">
+      <dt>保护模式</dt><dd>受保护（<code>--guarded</code>）；预防拒绝与硬件锁存分开记录</dd>
+      <dt>硬件联锁</dt><dd>${trip ? '已锁存（异常）' : '未触发锁存'}</dd>
+      <dt>预防拒绝</dt><dd>${rejectHtml}</dd>
+      <dt>退出保护</dt><dd>${exitLine}</dd>
+      <dt>软件局限</dt><dd>仅覆盖下发前预测与下发后回读两个时间点；真机须配独立硬件联锁</dd>
+    </dl>`;
+  } else if (trip) {
     const rules = (trip.violations || []).map((v) => `<code>${esc(v.rule)}</code> 实测 ${fmt(v.value, 4)} &gt; 阈值 ${fmt(v.limit, 4)}`).join('；');
     const ref = trip.refusal;
     il.innerHTML = `<dl class="kv">
@@ -755,6 +798,20 @@ function finalizeLab(job) {
   $('#lab-open-report').disabled = !r.report_rel;
   $('#lab-open-audit').disabled = !r.audit_rel;
   $('#lab-fig-card').hidden = false;
+
+  /* ---- 定频 vs 跟踪读出距离对照 ---- */
+  const cc = $('#lab-compare-card');
+  const rc = r.readout_compare;
+  if (cc && rc && rc.rows && rc.rows.length) {
+    $('#lab-compare-hint').textContent = `固定驱动 ε = ${fmt(rc.drive_mhz, 4)} MHz · χ/2π = ${signed(rc.chi_mhz, 4)} MHz · κ/2π = ${fmt(rc.kappa_mhz, 4)} MHz · n̄ = ${fmt(rc.nbar, 1)}`;
+    $('#lab-compare').innerHTML = `<table><thead><tr><th class="num">腔频偏移 (MHz)</th><th class="num">腔频 (MHz)</th><th class="num">定频探测 (MHz)</th><th class="num">定频 |Δα| (√光子数)</th><th class="num">跟踪探测 (MHz)</th><th class="num">跟踪 |Δα| (√光子数)</th></tr></thead><tbody>` +
+      rc.rows.map((row) => `<tr><td class="num">${signed(row.offset_mhz, 1)}</td><td class="num">${fmt(row.cavity_mhz, 3)}</td><td class="num">${fmt(row.fixed_probe_mhz, 3)}</td><td class="num">${fmt(row.fixed_separation, 6)}</td><td class="num">${fmt(row.tracked_probe_mhz, 3)}</td><td class="num">${fmt(row.tracked_separation, 6)}</td></tr>`).join('') +
+      '</tbody></table>';
+    $('#lab-compare-note').textContent = `${rc.note} ±12 MHz 定频距离对称：${rc.symmetry_ok ? '是' : '否'}。`;
+    cc.hidden = false;
+  } else if (cc) {
+    cc.hidden = true;
+  }
 }
 
 /* ---------------- 审计日志 ---------------- */

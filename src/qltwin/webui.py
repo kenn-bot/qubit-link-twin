@@ -45,7 +45,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import __version__
-from .config import load_config
+from .config import load_config, parse_guarded, ramp_setpoints
 from .report import _EVENT_CN, _event_digest
 from .safety.audit import read_audit_log, verify_audit_log, verify_records
 
@@ -97,6 +97,7 @@ def default_bench(cfg: dict) -> dict:
         "workflow": {
             "limits": {k: float(cfg["limits"][k]) for k in _LIMIT_KEYS},
             "ramp": {k: float(cfg["ramp"][k]) for k in _RAMP_KEYS},
+            "guarded": parse_guarded(cfg.get("interlock", {}).get("guarded_default", False)),
         },
     }
 
@@ -269,6 +270,7 @@ def build_workflow_request(cfg: dict, params: dict | None = None, bench: dict | 
     r0 = cfg["ramp"]
     b_lim = {k: float(bench["workflow"]["limits"][k]) for k in _LIMIT_KEYS}
     b_ramp = {k: float(bench["workflow"]["ramp"][k]) for k in _RAMP_KEYS}
+    guarded = parse_guarded(p.get("guarded", bench["workflow"].get("guarded", False)))
 
     lim = p.get("limits") or {}
     vswr_lim = _round(_clamp(lim.get("vswr_source_max", b_lim["vswr_source_max"]), 1.05, 3.0,
@@ -278,12 +280,16 @@ def build_workflow_request(cfg: dict, params: dict | None = None, bench: dict | 
     pref_lim = _round(_clamp(lim.get("p_reflected_sample_max_dbm", b_lim["p_reflected_sample_max_dbm"]), -70.0, -40.0,
                              b_lim["p_reflected_sample_max_dbm"]), 2)
     r = p.get("ramp") or {}
-    start = _round(_clamp(r.get("start_dbm", b_ramp["start_dbm"]), -45.0, -5.0, b_ramp["start_dbm"]), 2)
-    step = _round(_clamp(r.get("step_db", b_ramp["step_db"]), 0.5, 5.0, b_ramp["step_db"]), 2)
-    stop = _round(_clamp(r.get("stop_dbm", b_ramp["stop_dbm"]), start + step, 30.0,
-                         max(start + step, b_ramp["stop_dbm"])), 2)
-    if stop < start + step:
-        stop = _round(start + step, 2)
+    # 不向上修正用户指定的功率终点，即使区间短于一个步长。
+    if not isinstance(r, dict):
+        raise ValueError("ramp 必须是对象")
+    try:
+        start, stop, step = (float(r.get(k, b_ramp[k])) for k in _RAMP_KEYS)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("功率和步长必须为数字") from exc
+    if not (-45 <= start <= -5 and start <= stop <= 30 and 0.5 <= step <= 5):
+        raise ValueError("爬坡范围或步长无效，请检查起点、终点及步长")
+    ramp_setpoints(dict(start_dbm=start, stop_dbm=stop, step_db=step))
     # 档位过多时自动加大步长，最多约 120 档（保证界面里一两秒能跑完）
     if (stop - start) / step > 120:
         step = _round((stop - start) / 120.0, 2)
@@ -310,6 +316,8 @@ def build_workflow_request(cfg: dict, params: dict | None = None, bench: dict | 
         tail.append(f"红线 VSWR≤{vswr_lim:g} / 前向≤{pfwd_lim:g} dBm / 反射≤{pref_lim:g} dBm")
     if (start, stop, step) != tuple(float(r0[k]) for k in _RAMP_KEYS):
         tail.append(f"爬坡 {start:g}→{stop:g} dBm 步长 {step:g} dB")
+    if guarded:
+        tail.append("预防保护模式：开启（预测拒绝不锁存）")
     if tail:
         desc = desc + "；" + "；".join(tail)
 
@@ -323,6 +331,7 @@ def build_workflow_request(cfg: dict, params: dict | None = None, bench: dict | 
     cfg2["limits"]["p_forward_sample_max_dbm"] = pfwd_lim
     cfg2["limits"]["p_reflected_sample_max_dbm"] = pref_lim
     cfg2["ramp"] = {"start_dbm": start, "stop_dbm": stop, "step_db": step}
+    cfg2.setdefault("interlock", {})["guarded_default"] = guarded
     run_id = f"{scenario}-{now.strftime('%Y%m%dT%H%M%SZ')}-{secrets.token_hex(2)}"
     effective = {
         "detune_mhz": detune, "connector_vswr": conn, "scenario": scenario,
@@ -330,6 +339,7 @@ def build_workflow_request(cfg: dict, params: dict | None = None, bench: dict | 
         "limits": {"vswr_source_max": vswr_lim, "p_forward_sample_max_dbm": pfwd_lim,
                    "p_reflected_sample_max_dbm": pref_lim},
         "ramp": {"start_dbm": start, "stop_dbm": stop, "step_db": step},
+        "guarded": guarded,
     }
     return cfg2, scenario, desc, run_id, effective
 
@@ -355,6 +365,7 @@ def slim_run(sd: dict) -> dict:
         "started_at": sd.get("started_at"),
         "finished_at": sd.get("finished_at"),
         "overall_pass": bool(sd.get("overall_pass")),
+        "metrics_pass": sd.get("metrics_pass"),
         "sweep_executed": bool(sd.get("sweep_executed", True)),
         "fit": fit_slim,
         "judgements": sd.get("judgements") or [],
@@ -364,6 +375,10 @@ def slim_run(sd: dict) -> dict:
         "self_check": sd.get("self_check"),
         "audit_verify": sd.get("audit_verify"),
         "scpi_commands": sd.get("scpi_commands"),
+        "guarded_mode": bool(sd.get("guarded_mode")),
+        "guard_rejections": sd.get("guard_rejections") or [],
+        "shutdown_report": sd.get("shutdown_report"),
+        "readout_compare": sd.get("readout_compare"),
         "ramp": {
             "n": len(steps),
             "first_index": first.get("index") if first else None,
@@ -489,6 +504,7 @@ class AppState:
                     "target_fr_ghz": f_op / 1e9,
                     "limits": {k: float(d["limits"][k]) for k in _LIMIT_KEYS},
                     "ramp": {k: float(d["ramp"][k]) for k in _RAMP_KEYS},
+                    "guarded": parse_guarded(d.get("interlock", {}).get("guarded_default", False)),
                 },
             },
             "scenarios": {k: {"description": v.get("description", ""), "overrides": v.get("overrides", {})}
@@ -682,8 +698,9 @@ class AppState:
 
         cur = self._bench_snapshot()
         cfg2, scenario, desc, run_id, eff = build_workflow_request(self.cfg, params, cur)
-        # 测试台设置（红线 / 爬坡）写回台架状态：链路页的 VSWR 红线也跟着走
-        bench = self._update_bench("workflow", {"limits": dict(eff["limits"]), "ramp": dict(eff["ramp"])})
+        # 测试台设置（红线 / 爬坡 / 保护模式）写回台架状态：链路页的 VSWR 红线也跟着走
+        bench = self._update_bench("workflow", {"limits": dict(eff["limits"]), "ramp": dict(eff["ramp"]),
+                                                "guarded": bool(eff["guarded"])})
         wf_dir = self.ui_dir / "workflow"
         audit_path = wf_dir / "audit" / f"{run_id}.jsonl"
         job = self._new_job("workflow", run_id=run_id, audit_path=str(audit_path))
@@ -692,7 +709,7 @@ class AppState:
             try:
                 job["message"] = "测试进行中…"
                 with self.compute_lock:
-                    res = run_test(cfg2, scenario, wf_dir, run_id=run_id)
+                    res = run_test(cfg2, scenario, wf_dir, run_id=run_id, guarded=bool(eff["guarded"]))
                 sd = json.loads(Path(res.report_json_path).read_text(encoding="utf-8"))
                 slim = slim_run(sd)
                 slim["scenario_cn"] = _SCENARIO_CN.get(scenario, scenario)

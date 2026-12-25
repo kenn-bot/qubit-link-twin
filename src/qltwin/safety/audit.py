@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import math
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -31,6 +32,19 @@ def _json_default(o):
     if hasattr(o, "isoformat"):
         return o.isoformat()
     raise TypeError(f"不可序列化: {type(o)}")
+
+
+def _finite_fields(value):
+    """在计算哈希前规范化非有限读数，保留原始异常种类。"""
+    if isinstance(value, float) and not math.isfinite(value):
+        return repr(value)
+    if isinstance(value, dict):
+        return {k: _finite_fields(v) for k, v in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_finite_fields(v) for v in value]
+    if hasattr(value, "tolist"):
+        return _finite_fields(value.tolist())
+    return value
 
 
 def _now(clock: Callable | None) -> str:
@@ -63,10 +77,10 @@ class AuditLog:
         for k, v in fields.items():
             if k in rec or k in ("prev_hash", "hash"):
                 raise ValueError(f"字段名与保留字段冲突: {k}")
-            rec[k] = v
+            rec[k] = _finite_fields(v)
         rec["prev_hash"] = self.prev_hash
         rec["hash"] = compute_hash(rec)
-        self._fh.write(json.dumps(rec, ensure_ascii=False, default=_json_default) + "\n")
+        self._fh.write(json.dumps(rec, allow_nan=False, ensure_ascii=False, default=_json_default) + "\n")
         self._fh.flush()
         self.seq += 1
         self.prev_hash = rec["hash"]

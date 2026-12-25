@@ -128,6 +128,7 @@
     "step_db": 1.0
   },
   "interlock": {
-    "min_power_dbm": -60.0
+    "min_power_dbm": -60.0,
+    "guarded_default": false
   }
 }
