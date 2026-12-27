@@ -1,14 +1,22 @@
 # 超导量子比特测控链路仿真与闭环测试台
 
+**[下载 QLTwin 桌面版（Windows x64）](https://github.com/kenn-bot/qubit-link-twin/releases/latest/download/QLTwin-Windows-x64.zip)** · [版本说明和校验文件](https://github.com/kenn-bot/qubit-link-twin/releases/latest) · [MIT 许可证](LICENSE)
+
 把超导量子比特的微波测控链路搬到电脑上：XY 驱动链和色散读出链用 scikit-rf 建级联模型，算 S11、S21、VSWR 和每一级平面的功率；单比特（Rabi / Ramsey / T1 / 色散读出）用 QuTiP 仿真，另有一路 Qiskit 电路做对照，参数自动拟合；再往上一层是仿 SCPI 的仪器接口和离线回放后端，把自检、扫频、拟合、判合格、诊断、功率爬坡、安全联锁和出报告连成一条自动测试流程。
 
 > 本仓库示例使用仿真和合成数据，尚未完成真实仪器验证。
+
+## Windows 桌面版
+
+下载并完整解压 **QLTwin-Windows-x64.zip**，进入 QLTwin 文件夹，双击 **QLTwin.exe**。首次使用可进入「闭环测试台」，勾选预防保护后点击「开始闭环测试」，完成后查看报告和审计日志。右上角「打开结果文件夹」可查看本机生成的文件。
+
+桌面版自带离线计算环境，适用于 64 位 Windows 10/11，需要 .NET Framework 4.8 和 Microsoft Edge WebView2 运行时。移动时请保留整个 QLTwin 文件夹。详见[构建、数据位置和故障排查](desktop/README.md)。
 
 ## R3 文件验证与噪声研究
 
 [验证方法、完整统计与复现命令](docs/R3验证.md) · [本地 S 参数分析](scripts/validate_vna.py) · [噪声研究](scripts/noise_study.py)
 
-600 次合成试验中，标称腔最高噪声档的 50 次拟合全部收敛，但有 4 次频率误差超过一个真实线宽。报告同时列出筛选淘汰数、拟合失败数和参数误差。
+R3 原始 600 次合成试验中，标称腔最高噪声档有 4/50 次频率误差超过一个真实线宽。加入时延重试后，同组复测降至 0/50，另取 100 个种子复测为 0/100。高噪声下内部品质因数 Qi 的估计仍不稳定。
 
 操作台的保护模式会在预测超限时停止下发。默认场景六项指标合格时，保护模式仍会在 +8 dBm 前停止。经典模式则会下发该档，再由模拟联锁锁存。
 
@@ -21,7 +29,7 @@
 1. **读出链整链拟合**：fr 拟合 6.999991 GHz（真值 7.000，误差 8.5 kHz）、Qi 50807（真值 50000，+1.6%）、残差 RMS 0.0489 dB。
 2. **单比特参数提取**：Rabi 16.0 → 15.9943 MHz（t_π 31.26 ns）、Ramsey 失谐 / T2* 3.0000 MHz / 1.2000 µs、T1 60.000 µs。
 3. **闭环测试三场景**：nominal 6 条判定全合格（读出保真度 0.919），爬坡到 `ramp[38]`（源 +8 dBm）样品面反射 −54.13 dBm > −55 dBm 触发联锁并拒绝再加功率；detuned 触发前向功率限、connector_fault 在自检阶段直接联锁不扫频。
-4. **确定性可复现**：195 个测试全过；同种子两次运行审计日志逐字节相同；回放 181 条 SCPI 指令全部匹配，审计哈希链校验通过。
+4. **确定性可复现**：198 个测试全过；同种子两次运行审计日志逐字节相同；回放 181 条 SCPI 指令全部匹配，审计哈希链校验通过。
 
 **一键复现**
 
@@ -63,7 +71,7 @@ pip install -e ".[dev]"
 
 qltwin all --out outputs        # 一键：链路仿真 + 比特仿真 + 三场景闭环 + 校验，约 10 秒
 qltwin ui  --out outputs        # 打开可视化操作台（本地浏览器界面），Ctrl+C 退出
-python -m pytest                # 195 项测试，包括 R2 保护与 R3 验证
+python -m pytest                # 198 项测试，包括 R2 保护与 R3 验证
 ```
 
 也可以分步跑（都用 `python -m qltwin ...` 或安装后的 `qltwin ...`）：
@@ -80,7 +88,7 @@ python -m pytest                # 195 项测试，包括 R2 保护与 R3 验证
 
 > 复现脚本：`python scripts/reproduce_all.py`（CI 也跑这一条）或 `bash scripts/reproduce_all.sh`。
 > `outputs/` 里已经提交了一套本机跑出来的产物，可以直接打开图与报告看，不必先跑。
-> **Windows 不想敲命令**：直接双击仓库根目录的 `start_ui.bat`（等价于 `qltwin ui --out outputs`，自动开浏览器，关掉黑窗即停止服务）；`run_all.bat` 等价于重跑 `qltwin all`。两个脚本会自动优先用上级目录的 `.venv`，找不到再用系统 `python`。
+> **开发环境兼容入口**：直接双击仓库根目录的 `start_ui.bat`（等价于 `qltwin ui --out outputs`，自动开浏览器，关掉黑窗即停止服务）；`run_all.bat` 等价于重跑 `qltwin all`。两个脚本会自动优先用上级目录的 `.venv`，找不到再用系统 `python`。
 
 ---
 
@@ -226,7 +234,7 @@ qubit-link-twin/
 │  ├─ webui.py                可视化操作台后端：标准库 HTTP 服务 + JSON API（调上面同一套引擎）+ 统一台架状态（链路/比特写入，闭环测试台继承）
 │  ├─ web/                    操作台前端（无框架、无 CDN）：index.html / app.js / style.css
 │  └─ cli.py                  qltwin link|qubit|workflow|replay|verify-audit|ui|all
-├─ tests/                     195 个测试：链路模型/拟合/比特/仪器/安全审计/端到端工作流/操作台 API 与三页联动
+├─ tests/                     198 个测试：链路模型/拟合/比特/仪器/安全审计/端到端工作流/操作台 API 与三页联动
 ├─ scripts/reproduce_all.py   一键复现（测试 + all + 校验 + 回放）
 ├─ docs/
 │  ├─ 架构说明.md
@@ -303,7 +311,7 @@ res = run_test(cfg, "nominal", "outputs", transport_factory=lambda _cfg: PyVisaT
 
 ## 9. 测试、确定性与可复现
 
-- `pytest`：195 个测试，覆盖 VSWR 往返、线缆损耗/时延、衰减器/连接器无源性与失配、hanger 公式与 κ 半高宽、环形器/隔离器、逐平面功率波与 scikit-rf 级联一致、XY 全反射终端与键合线失配、直通标定、拟合真值恢复、Rabi/Ramsey/T1/色散读出、mock SCPI 状态机与联锁拒功率、录制/回放严格匹配、PyVISA 缺失行为、判限边界与 NaN、审计链篡改/删行/换序检测、三个场景的端到端结论、回放逐位一致、同种子同输入两次运行审计文件逐字节相同、`verify-audit` CLI；闭环工作流另有读出保真度快检测试（随 g/n̄/失谐变化、g=40 MHz 时扫频照跑但仅保真度判据失败、诊断/报告/审计都有记录、低于规格时爬坡联锁不变、移除规格后恢复 5 条判定）；另有 10 个操作台测试（参数夹紧与配置构造、`/api/bench` 台架状态与设计态预估、`/api/link`、闭环任务 + 审计 + 报告 + 篡改演示、三页条件继承改变结论：链路 fr 7.012 GHz → detuned、链路连接器 2.0 → 自检联锁、比特 g=40 MHz → 仅读出保真度失败、测试台红线回写并作用于链路 VSWR 红线、路径越界拦截）。
+- `pytest`：198 个测试，覆盖 VSWR 往返、线缆损耗/时延、衰减器/连接器无源性与失配、hanger 公式与 κ 半高宽、环形器/隔离器、逐平面功率波与 scikit-rf 级联一致、XY 全反射终端与键合线失配、直通标定、拟合真值恢复、Rabi/Ramsey/T1/色散读出、mock SCPI 状态机与联锁拒功率、录制/回放严格匹配、PyVISA 缺失行为、判限边界与 NaN、审计链篡改/删行/换序检测、三个场景的端到端结论、回放逐位一致、同种子同输入两次运行审计文件逐字节相同、`verify-audit` CLI；闭环工作流另有读出保真度快检测试（随 g/n̄/失谐变化、g=40 MHz 时扫频照跑但仅保真度判据失败、诊断/报告/审计都有记录、低于规格时爬坡联锁不变、移除规格后恢复 5 条判定）；另有 10 个操作台测试（参数夹紧与配置构造、`/api/bench` 台架状态与设计态预估、`/api/link`、闭环任务 + 审计 + 报告 + 篡改演示、三页条件继承改变结论：链路 fr 7.012 GHz → detuned、链路连接器 2.0 → 自检联锁、比特 g=40 MHz → 仅读出保真度失败、测试台红线回写并作用于链路 VSWR 红线、路径越界拦截）。
 - 确定性：Mock 噪声用 `numpy.random.default_rng(seed)`，种子在 `meta.seed`；同一配置 + 同一种子 → 同样的拟合、同样的爬坡、同样的审计文件字节。
 - 轨迹回放：`RecordingTransport` 把每次 SCPI 交互录成 JSONL；`ReplayTransport` 逐条比对方向与指令，对不上直接报 `TransportError`（防止"回放"其实在自由发挥）。
 - 审计日志：JSONL，每条 `hash = SHA256(canonical_json(去掉 hash 字段))` 且带 `prev_hash`；`verify_audit_log` 定位第一条出错的 `seq` 与原因。
@@ -326,4 +334,6 @@ res = run_test(cfg, "nominal", "outputs", transport_factory=lambda _cfg: PyVisaT
 
 ## 11. 许可与声明
 
-MIT（见 `pyproject.toml`）。仅供学习、原型验证与方法演示；**不构成任何实验安全或器件规格依据**，接入真实仪器前请按实验室规范做硬件联锁与风险评估。
+QLTwin 项目代码采用 [MIT 许可证](LICENSE)。随桌面版分发的第三方组件各自保留原有许可证。
+
+仿真结果**不构成实验安全或器件规格依据**。接入真实仪器前请按实验室规范做硬件联锁与风险评估。

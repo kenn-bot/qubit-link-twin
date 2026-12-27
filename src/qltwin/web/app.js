@@ -67,6 +67,8 @@ function spinBtn(btn, on, label) {
     btn.disabled = false;
     if (btn.dataset.label) { btn.innerHTML = btn.dataset.label; }
   }
+  const running = document.querySelector('#lk-run:disabled, #qb-run:disabled, #lab-run:disabled');
+  window.chrome?.webview?.postMessage(running ? 'busy' : 'idle');
 }
 async function api(url, opts) {
   let res;
@@ -962,6 +964,13 @@ function applyDefaults() {
 
 /* ---------------- 绑定与启动 ---------------- */
 function bindGlobal() {
+  if (window.chrome?.webview) {
+    const folder = document.createElement('button');
+    folder.className = 'btn btn-sm';
+    folder.textContent = '打开结果文件夹';
+    folder.addEventListener('click', () => window.chrome.webview.postMessage('open-results'));
+    $('.topbar').appendChild(folder);
+  }
   $$('input[type="range"][data-out]').forEach((r) => r.addEventListener('input', () => {
     const out = $('#' + r.dataset.out);
     if (out) out.textContent = Number(r.value).toFixed(Number(r.dataset.digits || 2));

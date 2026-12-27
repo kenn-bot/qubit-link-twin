@@ -164,8 +164,26 @@ def fit_resonator(freq_hz, s21, f_center_guess: float | None = None) -> Resonato
     hi = np.array([1e4 * scale, 60.0, np.inf, 400.0, 0.45 * span_mhz, 7.0, 7.0])
     p0 = np.clip(p0, lo + 1e-9, hi - 1e-9)
 
-    res = least_squares(residual, p0, bounds=(lo, hi), method="trf", x_scale="jac",
-                        max_nfev=6000, ftol=1e-13, xtol=1e-13, gtol=1e-13)
+    def solve(start):
+        return least_squares(residual, start, bounds=(lo, hi), method="trf", x_scale="jac",
+                             max_nfev=6000, ftol=1e-13, xtol=1e-13, gtol=1e-13)
+
+    res = solve(p0)
+    nfev = res.nfev
+    # 深陷波处的噪声可能让全带解缠多绕一圈。仅在复残差过大或未收敛时，
+    # 分别拟合两端的相位斜率，避免把跨陷波的整圈误差当作电缆时延。
+    if not res.success or np.sqrt(2 * res.cost / len(f)) > 0.2:
+        k = max(len(f) // 8, 3)
+        ends = (slice(None, k), slice(-k, None))
+        slopes = [np.polyfit(f[s], np.unwrap(np.angle(y[s])), 1)[0] for s in ends]
+        retry = p0.copy()
+        retry[3] = np.clip(-np.mean(slopes) * 1e9 / (2 * np.pi), lo[3], hi[3])
+        edge = np.r_[:k, len(f) - k:len(f)]
+        retry[2] = np.angle(np.mean(y[edge] * np.exp(2j * np.pi * f[edge] * retry[3] * 1e-9)))
+        alt = solve(retry)
+        nfev += alt.nfev
+        if alt.success and (not res.success or alt.cost < res.cost):
+            res = alt
     gain, slope, phi0_, tau_ns, fr, qi, qc = unpack(res.x)
     model_y = resonator_model(f, gain, phi0_, tau_ns, fr, qi, qc, slope, f_ref)
     db_err = 20.0 * np.log10(np.maximum(np.abs(model_y), 1e-15)) - 20.0 * np.log10(np.maximum(np.abs(y), 1e-15))
@@ -188,5 +206,5 @@ def fit_resonator(freq_hz, s21, f_center_guess: float | None = None) -> Resonato
         fit_max_db=float(np.max(np.abs(db_err))),
         converged=bool(res.success),
         success=bool(res.status > 0),
-        nfev=int(res.nfev),
+        nfev=int(nfev),
     )

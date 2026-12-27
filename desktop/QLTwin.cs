@@ -1,0 +1,201 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+[assembly: System.Reflection.AssemblyProduct("QLTwin")]
+[assembly: System.Reflection.AssemblyTitle("QLTwin 量子测控台")]
+[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
+
+sealed class Dashboard : Form {
+    const string Title = "QLTwin  ·  量子测控台";
+    readonly WebView2 view = new WebView2 { Dock = DockStyle.Fill };
+    readonly Label status = new Label {
+        Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter,
+        ForeColor = Color.FromArgb(72, 225, 204), BackColor = Color.FromArgb(12, 25, 46),
+        Font = new Font("Microsoft YaHei UI", 15), Text = "QLTwin\r\n\r\n正在加载离线仿真引擎…"
+    };
+    readonly bool smoke;
+    readonly string home, results;
+    Process engine;
+    bool closing, busy;
+    int exitCode = 1;
+
+    [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+
+    [STAThread]
+    static int Main(string[] args) {
+        bool test = Array.IndexOf(args, "--smoke-test") >= 0;
+        bool first;
+        using (var mutex = new Mutex(true, test ? @"Local\QLTwin.Test" : @"Local\QLTwin.App", out first)) {
+            if (!first) {
+                foreach (var other in Process.GetProcessesByName("QLTwin")) {
+                    var h = other.MainWindowHandle;
+                    if (h == IntPtr.Zero || other.MainWindowTitle != Title) continue;
+                    if (IsIconic(h)) ShowWindow(h, 9);
+                    SetForegroundWindow(h);
+                    break;
+                }
+                return test ? 2 : 0;
+            }
+            SetProcessDPIAware();
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            try {
+                using (var app = new Dashboard(test)) {
+                    Application.Run(app);
+                    return app.exitCode;
+                }
+            } catch (Exception ex) {
+                if (!test) MessageBox.Show(ex.Message, Title);
+                return 1;
+            }
+        }
+    }
+
+    Dashboard(bool test) {
+        smoke = test;
+        home = test ? Path.Combine(Path.GetTempPath(), "QLTwin-smoke") :
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QLTwin");
+        results = Path.Combine(home, "outputs");
+        Directory.CreateDirectory(results);
+        Text = Title;
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        StartPosition = FormStartPosition.CenterScreen;
+        var work = Screen.PrimaryScreen.WorkingArea;
+        Size = new Size(Math.Min(work.Width, 1420), Math.Min(work.Height, 930));
+        if (work.Width <= 1440 || work.Height <= 930) WindowState = FormWindowState.Maximized;
+        MinimumSize = new Size(800, 540);
+        Controls.Add(view);
+        Controls.Add(status);
+        status.BringToFront();
+        Shown += Start;
+        FormClosing += (s, e) => {
+            if (busy && !smoke && !closing && MessageBox.Show(
+                "仿真还在运行。退出会中断本次计算，可能留下不完整的报告。确定退出吗？", Title,
+                MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) {
+                e.Cancel = true;
+                return;
+            }
+            closing = true;
+        };
+        FormClosed += (s, e) => {
+            if (engine == null) return;
+            if (!engine.HasExited) {
+                engine.StandardInput.Close();
+                if (!engine.WaitForExit(3000) && !engine.HasExited) engine.Kill();
+            }
+            engine.Dispose();
+        };
+    }
+
+    void Fail(string message) {
+        if (closing) return;
+        closing = true;
+        exitCode = 1;
+        File.WriteAllText(Path.Combine(home, "startup.log"), message);
+        if (!smoke) MessageBox.Show(this, message + "\r\n日志目录  " + home, Title,
+                                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+        Close();
+    }
+
+    async void Start(object sender, EventArgs e) {
+        try {
+            var info = new ProcessStartInfo {
+                FileName = Path.Combine(Application.StartupPath, @"runtime\python.exe"),
+                Arguments = "-I -B -X utf8 -m qltwin.desktop_server \"" + results + "\"",
+                WorkingDirectory = home, UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardInput = true, RedirectStandardOutput = true,
+                RedirectStandardError = true, StandardErrorEncoding = Encoding.UTF8
+            };
+            info.EnvironmentVariables["MPLBACKEND"] = "Agg";
+            info.EnvironmentVariables["MPLCONFIGDIR"] = Path.Combine(home, "plots");
+            engine = Process.Start(info);
+            engine.ErrorDataReceived += (p, a) => {
+                if (a.Data != null) {
+                    try { File.AppendAllText(Path.Combine(home, "engine.log"), a.Data + "\r\n"); }
+                    catch (IOException) {}
+                }
+            };
+            engine.BeginErrorReadLine();
+            engine.SynchronizingObject = this;
+            engine.Exited += (p, a) => Fail("仿真引擎已停止，请检查 engine.log 和 runtime 文件夹。");
+            engine.EnableRaisingEvents = true;
+            var ready = engine.StandardOutput.ReadLineAsync();
+            if (await Task.WhenAny(ready, Task.Delay(60000)) != ready) throw new TimeoutException("引擎启动超时");
+            if (closing) return;
+            string[] fields = (await ready ?? "").Split(' ');
+            if (fields.Length != 2 || fields[1].Length != 64) throw new IOException("引擎启动失败，请检查 engine.log。");
+            string origin = "http://127.0.0.1:" + int.Parse(fields[0]) + "/";
+            var drain = engine.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
+            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(home, "WebView"));
+            if (closing) return;
+            await view.EnsureCoreWebView2Async(env);
+            if (closing) return;
+            var core = view.CoreWebView2;
+            core.Settings.AreDevToolsEnabled = false;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.IsStatusBarEnabled = false;
+            core.NewWindowRequested += (s, a) => a.Handled = true;
+            core.NavigationStarting += (s, a) => {
+                if (!a.Uri.StartsWith(origin, StringComparison.Ordinal)) a.Cancel = true;
+            };
+            core.AddWebResourceRequestedFilter(origin + "*", CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested += (s, a) => {
+                if (a.Request.Uri.StartsWith(origin, StringComparison.Ordinal))
+                    a.Request.Headers.SetHeader("X-QLTwin-Session", fields[1]);
+            };
+            core.WebMessageReceived += (s, a) => {
+                if (!a.Source.StartsWith(origin, StringComparison.Ordinal)) return;
+                switch (a.WebMessageAsJson) {
+                    case "\"busy\"": busy = true; break;
+                    case "\"idle\"": busy = false; break;
+                    case "\"open-results\"": Process.Start("explorer.exe", "\"" + results + "\""); break;
+                }
+            };
+            core.Navigate(origin);
+            await WaitFor("document.querySelector('#ov-cards .kpi')", "操作台初始化");
+            if (closing) return;
+            status.Hide();
+            view.Focus();
+            if (smoke) {
+                await view.ExecuteScriptAsync("location.hash='link'");
+                await WaitFor("document.querySelector('#lk-fig-s21').naturalWidth > 0", "链路仿真");
+                await view.ExecuteScriptAsync("location.hash='qubit'");
+                await WaitFor("document.querySelector('#qb-fig-qk').naturalWidth > 0", "比特仿真");
+                await view.ExecuteScriptAsync("location.hash='lab'");
+                await WaitFor("document.querySelector('#lab-run').offsetWidth", "打开闭环测试台");
+                await view.ExecuteScriptAsync("document.querySelector('#lb-guarded').checked=true; document.querySelector('#lab-run').click()");
+                await WaitFor("document.querySelector('#lab-banner.warn') && document.querySelector('#lab-verdict:not(.hidden)') && !document.querySelector('#lab-open-report').disabled", "保护模式与报告");
+                await view.ExecuteScriptAsync("document.querySelector('#lab-open-report').click()");
+                await WaitFor("document.querySelector('#rp-body h1, #rp-body h2')", "报告查看");
+                await view.ExecuteScriptAsync("document.querySelector('#lab-open-audit').click()");
+                await WaitFor("document.querySelector('#au-badge.ok')", "审计校验");
+                File.WriteAllText(Path.Combine(home, "verified.txt"), await view.ExecuteScriptAsync("document.querySelector('#lab-banner').innerText"));
+            }
+            exitCode = 0;
+            if (smoke) Close();
+        } catch (WebView2RuntimeNotFoundException) {
+            Fail("需要安装 Microsoft Edge WebView2 运行时。");
+        } catch (Exception ex) { Fail(ex.Message); }
+    }
+
+    async Task WaitFor(string condition, string stage) {
+        for (int i = 0; i < 300; i++) {
+            await Task.Delay(200);
+            if (closing) return;
+            if (await view.ExecuteScriptAsync("Boolean(" + condition + ")") == "true") return;
+        }
+        throw new TimeoutException(stage + "超时，请检查 engine.log。");
+    }
+}

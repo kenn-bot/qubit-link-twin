@@ -68,3 +68,15 @@ def test_resonator_fit_sample_models():
     assert abs(s11[0]) == pytest.approx(20 / 21, rel=1e-12)
     assert abs(s21[1] - 1.0) < 0.02                 # 带外趋于透明
     assert np.all(np.abs(s21) ** 2 + np.abs(s11) ** 2 <= 1.0 + 1e-12)   # 无源
+
+@pytest.mark.parametrize("delay_ns", [0.0, 22.0])
+def test_deep_notch_phase_wrap_with_noise(delay_ns):
+    f = np.linspace(6.95e9, 7.05e9, 501)
+    fr = 7.00007e9
+    rng = np.random.default_rng(20261221)
+    y = resonator_model(f, 1, 0, 0, fr, 50000, 2500)
+    y += 0.05 * (rng.normal(size=f.size) + 1j * rng.normal(size=f.size))
+    fit = fit_resonator(f, y * np.exp(-2j * np.pi * f * delay_ns * 1e-9))
+    assert fit.converged
+    assert abs(fit.fr_hz - fr) < 1e5
+    assert abs(fit.delay_ns - delay_ns) < 0.1

@@ -1,0 +1,19 @@
+QLTwin 量子测控台  ·  Windows x64
+
+1. 解压整个文件夹到本地，例如 D:\Apps\QLTwin，然后双击 QLTwin.exe。
+   请保留同目录 DLL 和 runtime 目录。可以为 EXE 创建桌面快捷方式。
+2. 在「闭环测试台」勾选预防保护，点击「开始闭环测试」。
+   默认仿真在预测功率超限时拒绝下一档。可以查看审计日志和测试报告。
+3. 点击右上角「打开结果文件夹」查看生成的报告和图表。
+   文件保存在当前用户的 %LOCALAPPDATA%\QLTwin\outputs 下。
+   在计算完成后关窗，后台仿真引擎会自动退出。
+
+软件自带计算环境，需要 64 位 Windows 10/11、.NET Framework 4.8 和 Microsoft Edge WebView2 运行时。
+若首次启动失败，可查看 %LOCALAPPDATA%\QLTwin 下的 startup.log 或 engine.log。
+此版本仅用于离线仿真，不会连接真实仪器。高噪声下内部品质因数 Qi 仍有较大不确定性。
+
+许可说明
+QLTwin 项目代码采用 MIT 许可证，见 QLTwin-MIT.txt。
+WebView2 的许可和声明见 LICENSE.txt 与 NOTICE.txt。Python 许可见 runtime\LICENSE.txt。
+第三方库许可保留在 runtime\Lib\site-packages 中各包的发行元数据目录内。
+QuTiP 5.4.0 与 scikit-rf 2.3.0 的许可证另附于 licenses 目录。

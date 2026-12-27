@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qubit-link-twin"
-version = "0.1.0"
+version = "0.2.0"
 description = "Simulation and closed-loop test bench for a superconducting-qubit control and readout link"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = { file = "LICENSE" }
 dependencies = [
     "numpy>=1.26",
     "scipy>=1.11",
