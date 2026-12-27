@@ -17,9 +17,9 @@ jobs:
       MPLBACKEND: Agg
       PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -33,7 +33,7 @@ jobs:
         run: python scripts/reproduce_all.py --out outputs_ci
 
       - name: Upload artifacts (figures / reports / audit logs)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: qltwin-outputs-${{ matrix.os }}-py${{ matrix.python-version }}
           path: |
