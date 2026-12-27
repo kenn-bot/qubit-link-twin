@@ -12,11 +12,12 @@ const Touchstone = (() => {
   };
   const toDB = v => 20*Math.log10(Math.max(v, 1e-15));
   const fromDB = v => 10**(v/20);
+  const edgeLoss = s21 => -median(edges(s21));
   function metrics(d) {
     if (!d.s21) return {};
     const rho = median(edges(d.s11).map(fromDB));
     const vswr = rho < 1 ? (1+rho)/(1-rho) : null;
-    const loss = -median(edges(d.s21));
+    const loss = edgeLoss(d.s21);
     // Local files use a sampled dip, never a complex fit. Ambiguous dips are not reported.
     let fr = d.fr;
     if (fr === undefined) {
@@ -30,7 +31,10 @@ const Touchstone = (() => {
         const mask = smoothed.map(v => v < (-loss+min)/2);
         const runs = mask.filter((v,i) => v && !mask[i-1]).length;
         const idx = y.indexOf(Math.min(...y));
-        if (runs === 1 && mask[idx] && mask.filter(Boolean).length>=2 &&
+        // A clipped or quantized bottom has no unique minimum. Reporting its
+        // first point can turn a centred dip into a false detuning alarm.
+        const unique = !y.some((v,i)=>i!==idx && v-y[idx]<=1e-10);
+        if (unique && runs === 1 && mask[idx] && mask.filter(Boolean).length>=2 &&
             idx >= y.length*.1 && idx < y.length*.9 && !mask[0] && !mask.at(-1)) {
           fr = d.mhz[idx];
         }
@@ -93,7 +97,7 @@ const Touchstone = (() => {
     return a.ohm===b.ohm && a.mhz.length===b.mhz.length &&
       a.mhz.every((v,i)=>Math.abs(v-b.mhz[i])<=1e-9*v);
   }
-  return {parse, metrics, comparable};
+  return {parse, metrics, comparable, edgeLoss};
 })();
 
 if (typeof module !== 'undefined') module.exports = Touchstone;
