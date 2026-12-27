@@ -31,15 +31,6 @@ R3 原始 600 次合成试验中，标称腔最高噪声档有 4/50 次频率误
 3. **闭环测试三场景**：nominal 6 条判定全合格（读出保真度 0.919），爬坡到 `ramp[38]`（源 +8 dBm）样品面反射 −54.13 dBm > −55 dBm 触发联锁并拒绝再加功率；detuned 触发前向功率限、connector_fault 在自检阶段直接联锁不扫频。
 4. **确定性可复现**：198 个测试全过；同种子两次运行审计日志逐字节相同；回放 181 条 SCPI 指令全部匹配，审计哈希链校验通过。
 
-**一键复现**
-
-```bash
-cd qubit-link-twin && python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-qltwin all --out outputs                      # 链路 + 比特 + 三场景闭环 + 校验，约 10 秒
-python scripts/reproduce_all.py               # 测试 + all + verify-audit + replay
-```
-
 **架构一图**（完整版见 `docs/架构说明.md`）
 
 ```
@@ -62,19 +53,15 @@ python scripts/reproduce_all.py               # 测试 + all + verify-audit + re
 
 ---
 
-## 1. 一分钟上手
+## 1. 从源码运行
 
-```bash
-cd qubit-link-twin
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+桌面版用户可直接[下载软件](https://github.com/kenn-bot/qubit-link-twin/releases/latest)。开发者在仓库根目录使用 Python 3.10 或更高版本，依赖统一由 `pyproject.toml` 管理。
 
-qltwin all --out outputs        # 一键：链路仿真 + 比特仿真 + 三场景闭环 + 校验，约 10 秒
-qltwin ui  --out outputs        # 打开可视化操作台（本地浏览器界面），Ctrl+C 退出
-python -m pytest                # 198 项测试，包括 R2 保护与 R3 验证
-```
+1. 运行 `python -m venv .venv` 创建虚拟环境。
+2. 激活环境。Windows PowerShell 用 `.\.venv\Scripts\Activate.ps1`，Linux 和 macOS 用 `source .venv/bin/activate`。
+3. 运行 `python -m pip install -e ".[dev]"` 安装项目和测试依赖。
 
-也可以分步跑（都用 `python -m qltwin ...` 或安装后的 `qltwin ...`）：
+激活环境并安装后，按需选择命令。也可以用 `python -m qltwin` 代替 `qltwin`。
 
 | 命令 | 做什么 |
 |---|---|
@@ -84,11 +71,11 @@ python -m pytest                # 198 项测试，包括 R2 保护与 R3 验证
 | `qltwin replay --scenario nominal --trace outputs/traces/<run_id>.scpi.jsonl` | 用录制的 SCPI 交互逐条回放重跑（不再碰 mock 的"物理"） |
 | `qltwin verify-audit outputs/audit` | 校验审计日志 SHA-256 哈希链 |
 | `qltwin ui` | 启动**可视化操作台**（本地网页：参数面板 + 实时闭环测试台 + 审计/报告查看），调的是同一套引擎 |
-| `qltwin all` | 以上全部 + `outputs/summary.json` |
+| `qltwin all --out outputs` | 链路仿真、比特仿真、三场景闭环和审计校验，生成 `outputs/summary.json` |
+| `python -m pytest` | 运行自动化测试 |
+| `python scripts/reproduce_all.py --out build/reproduction` | 按 CI 流程运行测试、全套仿真、审计校验和标称场景回放 |
 
-> 复现脚本：`python scripts/reproduce_all.py`（CI 也跑这一条）或 `bash scripts/reproduce_all.sh`。
-> `outputs/` 里已经提交了一套本机跑出来的产物，可以直接打开图与报告看，不必先跑。
-> **开发环境兼容入口**：直接双击仓库根目录的 `start_ui.bat`（等价于 `qltwin ui --out outputs`，自动开浏览器，关掉黑窗即停止服务）；`run_all.bat` 等价于重跑 `qltwin all`。两个脚本会自动优先用上级目录的 `.venv`，找不到再用系统 `python`。
+> 仓库的 `outputs/` 已包含示例图与报告。若要保留示例，运行时用 `--out` 指定其他输出目录。
 
 ---
 
@@ -130,7 +117,6 @@ qltwin ui --out outputs --port 8766 --no-open    # 换端口 / 不自动开浏�
 - 台架状态保存在服务进程内存里（`GET /api/bench` 可看当前值），重启 `qltwin ui` 回到默认：读出腔 fr 7.000 GHz、读出链源端连接器 VSWR 1.00、g/2π 100 MHz、n̄ 8、红线 1.5 / −45 / −55 dBm、爬坡 −30 → +18 dBm 步长 1 dB。写回台架状态的每一次运行都在审计 `run_start` 里记下 `qubit_readout`（g、n̄）与 `readout_fidelity_spec`（0.85），可追溯。
 - 联动规则只有三条、都写成了纯函数并有单测：① 失谐 = fr − 7.000 GHz（|差| ≤ 0.5 Hz 记为正常，否则场景 `detuned` 并覆盖 `resonator.fr_hz`）；② 连接器 VSWR > 1.0005 时把读出链源端连接器改到该值并让场景变成 `connector_fault`（与失谐同时出现则 `mixed_fault`）；③ g/2π、n̄ 注入闭环配置的 `qubit.readout` 供读出保真度快检使用。失谐与连接器同时改时，场景名是 `mixed_fault`（描述里写明失谐量与连接器 VSWR），自检在源端口 VSWR 上直接联锁、不扫频 —— 先查上路、再查样品面，fail-fast 与真实台架一致。
 - 参数在进引擎前会做物理范围夹紧：比如 Rabi 驱动幅度偏离 12–24 MHz 时脉宽窗自动放宽到约 2.5 个周期；T2\* 不会超过 1.98·T1（否则纯退相位为负），被夹住时页面顶部会给提示。
-- 界面依赖 `markdown`（把报告转成 HTML），已写进 `pyproject.toml` 与 `requirements.txt`；老环境请重跑一次 `pip install -e ".[dev]"`。
 - 后端是 Python 标准库 `ThreadingHTTPServer` + JSON API（`webui.py`），前端是 `src/qltwin/web/` 下三个原生文件（`index.html` / `app.js` / `style.css`），重计算放后台线程、前端轮询，所以测试台能看到事件一条条长出来。
 - 其余截图也在 `docs/images/`：`ui-link.png`（链路页，两组参数 + 台架状态预览）、`ui-qubit.png`（比特页，g 调到 40 MHz 后的设计态预估）、`ui-report.png`（报告页）；上面的三张联动图是 `ui-lab-detuned.png`、`ui-lab-selfcheck.png`、`ui-lab-readout-fail.png`。
 
@@ -211,8 +197,9 @@ qltwin ui --out outputs --port 8766 --no-open    # 换端口 / 不自动开浏�
 
 ```
 qubit-link-twin/
-├─ README.md
-├─ pyproject.toml / requirements.txt / .gitignore
+├─ README.md / LICENSE
+├─ pyproject.toml             依赖、命令行入口与测试配置
+├─ desktop/                   Windows 窗口、打包工具与第三方许可
 ├─ src/qltwin/
 │  ├─ default_config.json     所有可调参数：扫频/谐振腔/两条链元件表/场景/阈值/判定规格（含读出保真度 0.85）/爬坡/比特/读出
 │  ├─ config.py               配置合并、场景覆盖、爬坡设定值
@@ -235,7 +222,7 @@ qubit-link-twin/
 │  ├─ web/                    操作台前端（无框架、无 CDN）：index.html / app.js / style.css
 │  └─ cli.py                  qltwin link|qubit|workflow|replay|verify-audit|ui|all
 ├─ tests/                     198 个测试：链路模型/拟合/比特/仪器/安全审计/端到端工作流/操作台 API 与三页联动
-├─ scripts/reproduce_all.py   一键复现（测试 + all + 校验 + 回放）
+├─ scripts/                   完整复现、VNA 文件验证与噪声研究
 ├─ docs/
 │  ├─ 架构说明.md
 │  ├─ 仿真与简化清单.md       ← "哪些是仿真、哪些是简化"
