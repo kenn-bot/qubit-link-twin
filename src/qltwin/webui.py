@@ -33,7 +33,6 @@ import json
 import math
 import mimetypes
 import os
-import re
 import secrets
 import threading
 import time
@@ -416,7 +415,10 @@ def _fmt_event(rec: dict, with_readings: bool = False) -> dict:
 # 应用状态（配置、任务、路径解析）
 # --------------------------------------------------------------------------- #
 class AppState:
-    def __init__(self, out_dir: str | Path = "outputs", config_path: str | Path | None = None):
+    def __init__(self, out_dir: str | Path = "outputs", config_path: str | Path | None = None,
+                 *, desktop: bool = False):
+        from .station.service import Station
+
         self.out = Path(out_dir).resolve()
         self.out.mkdir(parents=True, exist_ok=True)
         self.config_path = config_path
@@ -429,6 +431,7 @@ class AppState:
         self._jobs: dict[str, dict] = {}
         self._job_order: list[str] = []
         self._jobs_lock = threading.Lock()
+        self.station = Station(self.out, self._new_job, desktop=desktop)
 
     # ---- 路径工具 ---------------------------------------------------------
     def rel(self, path: str | Path) -> str:
@@ -440,9 +443,13 @@ class AppState:
     def resolve(self, rel: str) -> Path | None:
         """把相对路径解析到输出目录内；越界（``..`` 等）返回 None。"""
         try:
+            if Path(rel).anchor or ":" in rel or "\\" in rel:
+                return None
             p = (self.out / rel).resolve()
             p.relative_to(self.out)
-        except (ValueError, OSError):
+            if p.is_relative_to(self.station.root):
+                return None
+        except (ValueError, OSError, RuntimeError):
             return None
         return p if p.is_file() else None
 
@@ -548,8 +555,11 @@ class AppState:
             self._jobs[jid] = job
             self._job_order.append(jid)
             while len(self._job_order) > 24:
-                old = self._job_order.pop(0)
-                self._jobs.pop(old, None)
+                old = next((i for i in self._job_order if self._jobs[i]["state"] != "running"), None)
+                if old is None:
+                    break
+                self._job_order.remove(old)
+                del self._jobs[old]
         return job
 
     def job_payload(self, job_id: str) -> dict | None:
@@ -755,7 +765,7 @@ class AppState:
                     n = len(recs)
                 except Exception as exc:
                     v = {"ok": False, "n": 0, "reason": f"读取失败: {exc}", "first_bad_seq": None}
-                    scen_cn, n = "", 0
+                    scen, scen_cn, n = "", "", 0
                 items.append({
                     "rel": self.rel(f), "name": f.name, "kind": kind, "scenario": scen,
                     "scenario_cn": scen_cn, "n": v.get("n", n), "ok": bool(v.get("ok")),
@@ -840,28 +850,12 @@ class AppState:
         return items
 
     def report_html(self, rel: str) -> dict:
-        import markdown
+        from .report_view import render_report
 
         p = self.resolve(rel)
         if p is None or p.suffix != ".md":
             raise ValueError("找不到报告，或路径不在输出目录内")
-        text = p.read_text(encoding="utf-8")
-        html = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
-
-        def _fix_img(m: re.Match) -> str:
-            src = m.group(2)
-            if src.startswith(("http://", "https://", "/", "data:")):
-                return m.group(0)
-            target = (p.parent / src).resolve()
-            try:
-                relp = target.relative_to(self.out).as_posix()
-            except ValueError:
-                return m.group(0)
-            return f"{m.group(1)}/files/{relp}{m.group(3)}"
-
-        html = re.sub(r'(<img[^>]+src=")([^"]+)(")', _fix_img, html)
-        # 表格外包一层，窄屏可横向滚动
-        html = html.replace("<table>", '<div class="md-table"><table>').replace("</table>", "</table></div>")
+        html = render_report(self.out, p)
         return {"rel": rel, "name": p.name, "html": html}
 
 
@@ -871,6 +865,10 @@ class AppState:
 class _Handler(BaseHTTPRequestHandler):
     server_version = "QLTwinUI/1.0"
     protocol_version = "HTTP/1.1"
+
+    def station_approved(self, path):
+        # Ordinary browser/server mode never exposes physical I/O.
+        return False
 
     @property
     def state(self) -> AppState:  # type: ignore[attr-defined]
@@ -887,6 +885,11 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", cache)
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'none'; script-src 'self'; connect-src 'self'; "
+                         "style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; "
+                         "frame-ancestors 'none'; form-action 'none'")
+        self.send_header("Referrer-Policy", "same-origin")
         self.end_headers()
         self.wfile.write(data)
 
@@ -896,6 +899,9 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _read_json(self) -> dict:
         n = int(self.headers.get("Content-Length", "0") or 0)
+        if not 0 <= n <= 128 * 1024 or self.headers.get("Transfer-Encoding"):
+            self.close_connection = True
+            raise ValueError("请求大小或传输方式无效")
         raw = self.rfile.read(n) if n > 0 else b"{}"
         try:
             obj = json.loads(raw.decode("utf-8") or "{}")
@@ -934,10 +940,12 @@ class _Handler(BaseHTTPRequestHandler):
         qs = parse_qs(u.query)
         if path in ("/", "/index.html"):
             return self._send((WEB_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
-        if path in ("/app.js", "/style.css"):
+        if path in ("/app.js", "/style.css", "/station.js", "/station.css"):
             name = path[1:]
             ctype = "application/javascript; charset=utf-8" if name.endswith(".js") else "text/css; charset=utf-8"
             return self._send((WEB_DIR / name).read_bytes(), ctype)
+        if path == "/api/station":
+            return self._json(self.state.station.overview())
         if path == "/api/overview":
             return self._json(self.state.overview())
         if path == "/api/bench":
@@ -960,6 +968,8 @@ class _Handler(BaseHTTPRequestHandler):
             if p is None:
                 return self._json({"error": "文件不存在，或不在输出目录内"}, 404)
             ctype = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+            if ctype not in ("image/png", "image/jpeg", "text/plain", "text/csv", "application/json"):
+                ctype = "application/octet-stream"
             if ctype.startswith("text/") or ctype.startswith("application/"):
                 ctype += "; charset=utf-8"
             return self._send(p.read_bytes(), ctype, cache="no-cache")
@@ -968,6 +978,13 @@ class _Handler(BaseHTTPRequestHandler):
     def _route_post(self) -> None:
         path = unquote(urlparse(self.path).path)
         body = self._read_json()
+        if path.startswith("/api/station/"):
+            origin = self.headers.get("Origin")
+            if (self.headers.get_content_type() != "application/json"
+                    or origin and origin != f"http://{self.headers.get('Host')}"):
+                return self._json({"error": "仅允许当前操作台的 JSON 请求"}, 403)
+            action = path.removeprefix("/api/station/")
+            return self._json(self.state.station.start(action, body, approved=self.station_approved(path)))
         if path == "/api/link":
             return self._json(self.state.link(body))
         if path == "/api/qubit":

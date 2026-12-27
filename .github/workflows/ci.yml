@@ -4,7 +4,23 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
+  browser-lab:
+    name: Offline file analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check site/app.js
+      - run: node --check site/examples.js
+      - run: node --check src/qltwin/web/station.js
+      - run: node --test tests/lab.test.cjs
+
   test-and-reproduce:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
@@ -31,6 +47,20 @@ jobs:
 
       - name: Pytest + qltwin all + verify-audit + replay (reproduce_all.py)
         run: python scripts/reproduce_all.py --out outputs_ci
+
+      - name: Verify offline lab reproducibility
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: python -m scripts.check_lab_artifact
+
+      - name: Upload verified offline lab
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v6
+        with:
+          name: qltwin-offline-lab
+          path: |
+            dist/QLTwin-Lab.html
+            dist/QLTwin-Lab.html.sha256
+          if-no-files-found: error
 
       - name: Upload artifacts (figures / reports / audit logs)
         uses: actions/upload-artifact@v6

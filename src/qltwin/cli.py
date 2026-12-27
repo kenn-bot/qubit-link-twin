@@ -1,4 +1,4 @@
-"""命令行入口：``qltwin link|qubit|workflow|analyze|replay|verify-audit|all|ui``。"""
+"""命令行入口：``qltwin link|qubit|workflow|analyze|station|replay|verify-audit|all|ui``。"""
 from __future__ import annotations
 
 import argparse
@@ -204,6 +204,30 @@ def _cmd_all(args) -> int:
     return 0 if ok else 1
 
 
+def _cmd_station(args) -> int:
+    """CLI entry for offline scenarios and verified trace replay only."""
+    from .station.model import Profile
+    from .station.runs import demo, replay
+
+    root = Path(args.out) / "station"
+    try:
+        if args.replay:
+            if args.profile:
+                raise ValueError("回放使用原始参数，不接受新配置")
+            result = replay(root, args.replay, desktop=True)
+        else:
+            profile = (Profile.parse(json.loads(Path(args.profile).read_text(encoding="utf-8-sig")))
+                       if args.profile else Profile())
+            result = demo(root, profile, args.demo or "normal")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"[station] {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps({k: result[k] for k in ("run_id", "mode", "case", "replay", "status", "trigger",
+                                              "metrics", "findings", "audit_hash")},
+                     ensure_ascii=False, allow_nan=False, indent=2))
+    return 0
+
+
 def _cmd_ui(args) -> int:
     """本地可视化操作台（浏览器里的参数面板 + 实时闭环测试台 + 审计/报告查看）。"""
     from .webui import serve
@@ -213,6 +237,7 @@ def _cmd_ui(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from .station.demo import CASES
     p = argparse.ArgumentParser(prog="qltwin", description="量子比特测控链路数字孪生与自动化表征原型")
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -254,6 +279,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("all", help="一键跑全部并出汇总")
     common(sp)
     sp.set_defaults(func=_cmd_all)
+
+    sp = sub.add_parser("station", help="双仪器离线演练或记录回放，不连接仪器")
+    group = sp.add_mutually_exclusive_group()
+    group.add_argument("--demo", choices=list(CASES), help="合成场景，默认 normal")
+    group.add_argument("--replay", metavar="RUN_ID", help="校验后按原始指令离线回放")
+    sp.add_argument("--profile", help="演练参数 JSON 文件")
+    sp.add_argument("--out", default="outputs", help="结果根目录，记录放在 station 子目录内")
+    sp.set_defaults(func=_cmd_station)
 
     sp = sub.add_parser("ui", help="本地可视化操作台（浏览器界面，仅监听本机）")
     common(sp)

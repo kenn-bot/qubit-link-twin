@@ -1,8 +1,7 @@
 """仪器传输层：离线 mock 后端、录制/回放后端、真机 PyVISA 后端。
 
 所有传输层只做两件事：``write(str)`` 和 ``query(str) -> str``。
-上层 (:class:`~qltwin.instruments.rack.ReadoutRack`) 发的永远是 SCPI 字符串，
-所以"离线仿真 → 录制回放 → 真机"三者可以无缝替换。
+模拟台架使用自定义指令，不能直接接到真机。双仪器程序见 qltwin.station。
 """
 from __future__ import annotations
 
@@ -270,6 +269,10 @@ class RecordingTransport(Transport):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._fh = open(self.path, "w", encoding="utf-8")
 
+    @property
+    def is_physical(self):
+        return getattr(self.inner, "is_physical", False)
+
     def write(self, msg: str) -> None:
         self.inner.write(msg)
         self._fh.write(json.dumps({"dir": "W", "msg": msg}) + "\n")
@@ -328,9 +331,10 @@ class PyVisaTransport(Transport):
     """真机后端：``pyvisa`` 打开资源，原样收发 SCPI 字符串。
 
     只做三件事：延迟导入 pyvisa（没装也能 import 本模块）、打开资源、收发。
-    指令模板见 :data:`~qltwin.instruments.scpi.SCPI` —— **真机前请按仪器手册核对**，
-    不同厂商的 VNA / 信号源在"读 VSWR""读单点 S21""扫频数据格式"上差别很大。
+    此底层工具没有仪器保护逻辑。不可与仿真台架的指令模板混用。
     """
+
+    is_physical = True
 
     def __init__(self, resource: str, timeout_ms: int = 10000, read_termination: str = "\n",
                  write_termination: str = "\n"):
@@ -338,11 +342,17 @@ class PyVisaTransport(Transport):
             import pyvisa  # type: ignore
         except ImportError as exc:  # pragma: no cover - 取决于环境
             raise TransportError("未安装 pyvisa：pip install pyvisa pyvisa-py（或装厂商 VISA 库）") from exc
+        if type(timeout_ms) is not int or timeout_ms <= 0:
+            raise ValueError("timeout_ms 必须是正整数")
         self._rm = pyvisa.ResourceManager()
-        self._res = self._rm.open_resource(resource)
-        self._res.timeout = int(timeout_ms)
-        self._res.write_termination = write_termination
-        self._res.read_termination = read_termination
+        self._res = self._rm.open_resource(resource, open_timeout=timeout_ms)
+        try:
+            self._res.timeout = timeout_ms
+            self._res.write_termination = write_termination
+            self._res.read_termination = read_termination
+        except BaseException:
+            self._res.close()
+            raise
         self.resource = resource
 
     def write(self, msg: str) -> None:
@@ -352,13 +362,8 @@ class PyVisaTransport(Transport):
         return str(self._res.query(msg)).strip()
 
     def close(self) -> None:
-        try:
-            self._res.close()
-        finally:
-            try:
-                self._rm.close()
-            except Exception:  # pragma: no cover
-                pass
+        # The PyVISA manager is shared. Closing it disconnects other devices too.
+        self._res.close()
 
 
 def make_mock_transport(cfg_true: dict, seed: int | None = None, min_power_dbm: float | None = None) -> MockTransport:

@@ -7,6 +7,11 @@ from .webui import AppState, _Handler, _Server
 
 
 class DesktopHandler(_Handler):
+    def station_approved(self, path):
+        return (self.path == path
+                and self.headers.get("Origin") == f"http://127.0.0.1:{self.server.server_port}"
+                and self.headers.get("X-QLTwin-Operation") == self.server.session)
+
     def parse_request(self):
         if not super().parse_request():
             return False
@@ -36,7 +41,7 @@ def wait_for_close():
 
 
 def main():
-    state = AppState(sys.argv[1])
+    state = AppState(sys.argv[1], desktop=True)
     # Load the native numerical stack on the main thread before declaring readiness.
     state.bench_payload()
     with _Server(("127.0.0.1", 0), DesktopHandler) as server:
@@ -47,6 +52,7 @@ def main():
         print(server.server_port, server.session, flush=True)
         # EOF also shuts us down when the owning GUI exits unexpectedly.
         wait_for_close()
+        state.station.stopped.set()
         server.shutdown()
         worker.join()
 

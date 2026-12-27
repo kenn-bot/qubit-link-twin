@@ -1,11 +1,4 @@
-"""类 SCPI 指令表（一份字符串，两个后端共用）。
-
-设计原则：**上层只发 SCPI 字符串，不认后端**。所以离线 mock、录制回放、真机 PyVISA
-走的是同一条代码路径 —— 换后端只是换一个 :class:`~qltwin.instruments.transport.Transport`。
-
-指令是仿照常见 VNA / 信号源习惯写的模板，没有绑定任何一家厂商。真机接入时，
-按你仪器的编程手册逐条改 :data:`SCPI` 里的模板即可（见 docs/真实台架接入.md）。
-"""
+"""模拟台架专用指令表。不得将这些模板下发到实物。双仪器适配见 qltwin.station。"""
 from __future__ import annotations
 
 import numpy as np

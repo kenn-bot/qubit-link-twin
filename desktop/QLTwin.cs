@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: System.Reflection.AssemblyProduct("QLTwin")]
 [assembly: System.Reflection.AssemblyTitle("QLTwin 量子测控台")]
-[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
 
 sealed class Dashboard : Form {
     const string Title = "QLTwin  ·  量子测控台";
@@ -25,7 +25,7 @@ sealed class Dashboard : Form {
     readonly bool smoke;
     readonly string home, results;
     Process engine;
-    bool closing, busy;
+    bool closing, busy, stationBusy;
     int exitCode = 1;
 
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
@@ -81,6 +81,11 @@ sealed class Dashboard : Form {
         status.BringToFront();
         Shown += Start;
         FormClosing += (s, e) => {
+            if (stationBusy && !closing && !smoke) {
+                MessageBox.Show(this, "联合测控正在执行。请等待当前操作结束，必要时通过台架硬件停止输出。", Title);
+                e.Cancel = true;
+                return;
+            }
             if (busy && !smoke && !closing && MessageBox.Show(
                 "仿真还在运行。退出会中断本次计算，可能留下不完整的报告。确定退出吗？", Title,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) {
@@ -148,18 +153,47 @@ sealed class Dashboard : Form {
             core.Settings.IsStatusBarEnabled = false;
             core.NewWindowRequested += (s, a) => a.Handled = true;
             core.NavigationStarting += (s, a) => {
-                if (!a.Uri.StartsWith(origin, StringComparison.Ordinal)) a.Cancel = true;
+                if (stationBusy || (a.Uri != origin && !a.Uri.StartsWith(origin + "#", StringComparison.Ordinal)))
+                    a.Cancel = true;
             };
             core.AddWebResourceRequestedFilter(origin + "*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += (s, a) => {
-                if (a.Request.Uri.StartsWith(origin, StringComparison.Ordinal))
-                    a.Request.Headers.SetHeader("X-QLTwin-Session", fields[1]);
+                if (!a.Request.Uri.StartsWith(origin, StringComparison.Ordinal)) return;
+                a.Request.Headers.SetHeader("X-QLTwin-Session", fields[1]);
+                if (a.Request.Method != "POST") return;
+                string route = a.Request.Uri.Substring(origin.Length);
+                if (route == "api/station/save" || route == "api/station/identify" || route == "api/station/snapshot")
+                    a.Request.Headers.SetHeader("X-QLTwin-Operation", fields[1]);
+                if (route != "api/station/single" || smoke) return;
+                var deferral = a.GetDeferral();
+                BeginInvoke(new Action(() => {
+                    try {
+                        if (!closing && MessageBox.Show(this,
+                            "即将操作真实仪器。万用表 READ? 会覆盖现有读数，网络分析仪可能触发一次射频扫频。\r\n\r\n" +
+                            "请确认仪器身份、接线、功率限制和独立硬件保护均已现场核对。程序不会关闭射频输出。继续吗？",
+                            "确认联合采集", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                            MessageBoxDefaultButton.Button2) == DialogResult.Yes)
+                            a.Request.Headers.SetHeader("X-QLTwin-Operation", fields[1]);
+                    } finally { deferral.Complete(); }
+                }));
             };
             core.WebMessageReceived += (s, a) => {
                 if (!a.Source.StartsWith(origin, StringComparison.Ordinal)) return;
                 switch (a.WebMessageAsJson) {
                     case "\"busy\"": busy = true; break;
                     case "\"idle\"": busy = false; break;
+                    case "\"station-busy\"": stationBusy = true; break;
+                    case "\"station-idle\"": stationBusy = false; break;
+                    case "\"open-lab\"":
+                        if (smoke) break;
+                        try {
+                            var lab = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "QLTwin-Lab.html");
+                            if (!File.Exists(lab)) throw new FileNotFoundException();
+                            Process.Start(new ProcessStartInfo(lab) { UseShellExecute = true });
+                        } catch (Exception) {
+                            MessageBox.Show(this, "请完整解压软件包，用浏览器打开同目录的 QLTwin-Lab.html。", "离线文件对比");
+                        }
+                        break;
                     case "\"open-results\"": Process.Start("explorer.exe", "\"" + results + "\""); break;
                 }
             };
@@ -181,6 +215,13 @@ sealed class Dashboard : Form {
                 await WaitFor("document.querySelector('#rp-body h1, #rp-body h2')", "报告查看");
                 await view.ExecuteScriptAsync("document.querySelector('#lab-open-audit').click()");
                 await WaitFor("document.querySelector('#au-badge.ok')", "审计校验");
+                await view.ExecuteScriptAsync("location.hash='station'");
+                await WaitFor("document.querySelector('#st-case')?.options.length && !document.querySelector('#st-run').disabled", "双仪器台架");
+                await view.ExecuteScriptAsync("document.querySelector('#st-case').value='mixed'; document.querySelector('#st-run').click()");
+                await WaitFor("document.querySelector('[data-finding=reflection]') && document.querySelector('[data-finding=detuning]') && document.querySelector('#st-chart svg')", "联合故障诊断");
+                await WaitFor("!document.querySelector('#st-replay').disabled", "测控记录");
+                await view.ExecuteScriptAsync("document.querySelector('#st-replay').click()");
+                await WaitFor("document.querySelector('#st-result[data-replay=yes]')", "联合采集离线回放");
                 File.WriteAllText(Path.Combine(home, "verified.txt"), await view.ExecuteScriptAsync("document.querySelector('#lab-banner').innerText"));
             }
             exitCode = 0;

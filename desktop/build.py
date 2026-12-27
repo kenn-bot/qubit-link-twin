@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
-OUT = ROOT / "dist" / "QLTwin"
+OUT = ROOT / "dist" / ("release" if "--release" in sys.argv else "") / "QLTwin"
 RUNTIME = OUT / "runtime"
 SITE = RUNTIME / "Lib" / "site-packages"
 SDK = "microsoft.web.webview2"
@@ -31,7 +31,7 @@ def bundle_python():
     for sub in ("Lib", "DLLs"):
         shutil.copytree(base / sub, RUNTIME / sub, ignore=ignore)
     SITE.mkdir()
-    # Only ship the offline stack. Never transfer editable links, pip or browser tools.
+    # LAN SCPI uses the standard library. Never transfer editable links, pip or browser tools.
     packages = set("""numpy scipy matplotlib mpl_toolkits pylab.py contourpy cycler dateutil
         python_dateutil fontTools kiwisolver packaging PIL pillow pyparsing pandas tzdata
         skrf scikit_rf qiskit qiskit_aer qutip rustworkx dill stevedore psutil markdown
@@ -83,11 +83,16 @@ if __name__ == "__main__":
     BUILD.mkdir(exist_ok=True)
     if "--refresh" not in sys.argv:
         bundle_python()
+    elif not (RUNTIME / "python.exe").is_file():
+        raise SystemExit("Missing runtime, make a full build before --refresh")
     shutil.copytree(ROOT / "src/qltwin", SITE / "qltwin", dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("__pycache__"))
     sdk()
     compile_app()
+    subprocess.run([sys.executable, "-m", "scripts.build_lab", "--bundle-only"], cwd=ROOT, check=True)
+    shutil.copy2(ROOT / "dist/QLTwin-Lab.html", OUT)
     shutil.copy2(ROOT / "desktop/使用说明.txt", OUT)
+    shutil.copy2(ROOT / "docs/真实台架接入.md", OUT)
     shutil.copy2(ROOT / "LICENSE", OUT / "QLTwin-MIT.txt")
     shutil.copytree(ROOT / "desktop/licenses", OUT / "licenses", dirs_exist_ok=True)
     if "--zip" in sys.argv:

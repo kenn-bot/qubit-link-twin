@@ -1,7 +1,6 @@
 """闭环测试流程：自检 → 扫频 → 拟合 → 判合格 → 诊断 → 功率爬坡 → 联锁 → 报告。
 
-流程对仪器后端一无所知：只通过 :class:`~qltwin.instruments.rack.ReadoutRack` 的
-SCPI 收发干活。离线 mock 与真机 PyVISA 走的是同一段代码。
+本工作流用于模拟台架及录制回放。物理设备测量由 qltwin.station 独立处理。
 
 安全设计（每一层都独立成立）：
 
@@ -590,6 +589,8 @@ def run_test(
     try:
         inner = transport_factory(cfg_sc) if transport_factory is not None else make_mock_transport(cfg_sc)
         try:
+            if getattr(inner, "is_physical", False):
+                raise ValueError("模拟功率爬坡禁止直连物理仪器。请使用独立的联合测控流程。")
             transport = RecordingTransport(inner, trace_path)
         except BaseException:
             inner.close()

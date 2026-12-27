@@ -1,0 +1,14 @@
+{
+  "start_mhz": 6950,
+  "stop_mhz": 7050,
+  "points": 501,
+  "target_mhz": 7000,
+  "detune_mhz": 2,
+  "min_dip_db": 3,
+  "vswr_max": 1.5,
+  "loss_db": 3,
+  "loss_tol_db": 2,
+  "bias_v": 1,
+  "tolerance_mv": 50,
+  "drift_mv": 10
+}

@@ -1,23 +1,19 @@
-# QLTwin · 超导量子比特测控仿真台
+# QLTwin · 超导量子比特读出链路诊断
 
-QLTwin 在电脑上模拟超导量子比特的控制与读出。无需连接实验仪器，你就能调整信号参数、模拟设备故障，并从测试报告中了解系统为何触发保护。
+[English](README.en.md) · **[在线体验](https://kenn-bot.github.io/qubit-link-twin/?lang=zh&case=mixed)** · [Windows 桌面版](https://github.com/kenn-bot/qubit-link-twin/releases/latest/download/QLTwin-Windows-x64.zip) · [离线网页版](https://github.com/kenn-bot/qubit-link-twin/releases/latest/download/QLTwin-Lab.html)
 
-**[下载 Windows 桌面版](https://github.com/kenn-bot/qubit-link-twin/releases/latest/download/QLTwin-Windows-x64.zip)** · [界面预览](docs/images/ui-overview.png) · [示例报告](outputs/reports/nominal-20261222T162503Z.md)
+读出信号变弱，先查连接、损耗还是谐振频率？QLTwin 把反射、传输和偏置读数放在一起，给出异常依据和下一步排查建议。
 
-## 第一次运行
+[![组合故障演示，谐振偏移约 12 MHz，带边驻波比升至 2.13](docs/images/lab-zh.png)](https://kenn-bot.github.io/qubit-link-twin/?lang=zh&case=mixed)
 
-1. 完整解压 ZIP，双击文件夹里的 **QLTwin.exe**。无需安装 Python。
-2. 进入「闭环测试台」，勾选「启用预防保护模式」，点击「开始闭环测试」。
-3. 点击「查看完整报告」，了解哪些指标合格、系统为何停止加大功率。
+## 先试一次
 
-桌面版适用于 64 位 Windows 10/11，需要 .NET Framework 4.8 和 Microsoft Edge WebView2 运行时。
+- **没有仪器**　打开[组合故障](https://kenn-bot.github.io/qubit-link-twin/?lang=zh&case=mixed)，对照虚线看 S21 凹陷向右移了约 12 MHz。切到 S11，查看为什么还要检查输入端匹配。
+- **已有测量文件**　打开双端口 `.s2p` 或桌面版 `sweep.csv`，添加同类参考文件，叠图对比并导出 CSV。文件只在浏览器本地处理。[下载合成样例](https://kenn-bot.github.io/qubit-link-twin/example.s2p)
+- **想演练完整流程**　解压 Windows 版，双击 `QLTwin.exe`，进入「联合测控」。选择「偏置超限」，看程序为何在扫频前停止，再回放测量记录。
 
-## 试试连接器故障
+桌面版另含微波链路、单比特仿真和模拟闭环测试。支持 Windows 10/11 x64，需要 .NET Framework 4.8 和 WebView2，无需安装 Python。
 
-在「链路仿真」里，把「读出链源端连接器 VSWR」从 **1.00** 调到 **2.00**，点击「重新仿真」，再回到「闭环测试台」运行一次。
+> **实机适配尚未通过实物验证。** 桌面版可按配置读取 E5071C 与 34461A 的缓存或请求一次联合采集。偏置仅在扫频前后抽样，程序不会关闭射频输出。接入前请阅读[台架说明](docs/真实台架接入.md)。
 
-对比两次报告，你会看到正常链路能完成扫频。连接器失配后，系统在自检时发现信号反射过强，**还没开始扫频就停止了测试**。
-
-> 当前结果来自离线仿真，尚未用真实仪器验证。
-
-[源码运行与技术参考](docs/使用与技术参考.md) · [模型与局限](docs/仿真与简化清单.md) · [验证数据](docs/R3验证.md) · [版本记录](https://github.com/kenn-bot/qubit-link-twin/releases) · [MIT 许可](LICENSE)
+[源码与技术参考](docs/使用与技术参考.md) · [模型局限](docs/仿真与简化清单.md) · [验证数据](docs/R3验证.md) · [反馈与贡献](CONTRIBUTING.md) · [MIT](LICENSE)

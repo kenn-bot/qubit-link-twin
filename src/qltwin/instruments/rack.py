@@ -1,6 +1,6 @@
 """仪器高层封装：把 SCPI 字符串收发变成带类型的 Python 方法。
 
-上层工作流只跟 :class:`ReadoutRack` 打交道，不关心背后是 mock、回放还是真机。
+上层工作流只跟 :class:`ReadoutRack` 打交道，仅用于仿真、录制和回放。
 """
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ class ReadoutRack:
 
     # ---- 安全联锁 ------------------------------------------------------- #
     def trigger_interlock(self) -> None:
-        """触发硬件联锁（功率归零、关输出、锁存）。不因 -222 抛异常。"""
+        """触发模拟联锁（功率回落、关输出、锁存）。不因 -222 抛异常。"""
         self.transport.write(SCPI["interlock_trip"])
         code, text = scpi.parse_err(self.transport.query(scpi.err_query()))
         if code not in (0, scpi.ERR_INTERLOCK):

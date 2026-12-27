@@ -142,7 +142,13 @@ def fit_resonator(freq_hz, s21, f_center_guess: float | None = None) -> Resonato
     y = np.asarray(s21, dtype=complex)
     if f.ndim != 1 or y.shape != f.shape or len(f) < 16:
         raise ValueError("拟合至少需要 16 个频点的一维数组")
+    if not np.isfinite(f).all() or f[0] <= 0 or np.any(np.diff(f) <= 0):
+        raise ValueError("频率必须有限、为正且严格递增")
+    if not np.isfinite(y).all() or not np.any(y):
+        raise ValueError("S21 包含非有限值或全零")
     f_ref = float(f_center_guess) if f_center_guess is not None else 0.5 * (f[0] + f[-1])
+    if not np.isfinite(f_ref) or not f[0] <= f_ref <= f[-1]:
+        raise ValueError("拟合中心必须位于扫频范围内")
     gain0, phi0, tau0, fr0, qi0, qc0 = _initial_guess(f, y)
     scale = float(np.sqrt(np.mean(np.abs(y) ** 2))) or 1.0
     span_mhz = (f[-1] - f[0]) / 1e6

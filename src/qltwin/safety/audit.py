@@ -115,9 +115,13 @@ def read_audit_log(path: str | Path) -> list[dict]:
 
 def verify_records(records: list[dict]) -> dict:
     prev = GENESIS_HASH
+    if not records:
+        return {"ok": False, "n": 0, "first_bad_seq": 0, "reason": "审计记录为空", "last_hash": None}
     for i, rec in enumerate(records):
+        if not isinstance(rec, dict):
+            return {"ok": False, "n": len(records), "first_bad_seq": i, "reason": "记录不是对象", "last_hash": prev}
         seq = rec.get("seq")
-        if seq != i:
+        if type(seq) is not int or seq != i:
             return {"ok": False, "n": len(records), "first_bad_seq": i, "reason": "seq 不连续", "last_hash": prev}
         stored = rec.get("hash")
         body = {k: v for k, v in rec.items() if k != "hash"}

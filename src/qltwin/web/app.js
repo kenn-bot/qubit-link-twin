@@ -12,6 +12,7 @@ const PAGES = {
   lab: '闭环测试台',
   audit: '审计日志',
   report: '测试报告',
+  station: '联合测控',
 };
 const CN = { nominal: '正常链路', detuned: '谐振腔失谐', connector_fault: '连接器劣化', mixed_fault: '组合故障' };
 
@@ -170,10 +171,10 @@ function renderLabConditions() {
 /* ---------------- 导航 ---------------- */
 function pageFromHash() {
   const h = (location.hash || '#overview').slice(1);
-  return h in PAGES ? h : 'overview';
+  return Object.hasOwn(PAGES, h) ? h : 'overview';
 }
 async function showPage(name) {
-  if (!(name in PAGES)) name = 'overview';
+  if (!Object.hasOwn(PAGES, name)) name = 'overview';
   S.page = name;
   $$('.page').forEach((p) => { p.hidden = (p.id !== 'page-' + name); });
   $$('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.page === name));
@@ -185,6 +186,7 @@ async function showPage(name) {
     else if (name === 'link') { if (!S.linkLoaded) await runLink(); else { await refreshBench(); renderChainStrip(); } }
     else if (name === 'qubit') { if (!S.qubitLoaded) await runQubit(); else { await refreshBench(); renderChainStrip(); } }
     else if (name === 'lab') { await refreshBench(); if (S.ov) updateLabSummary(); renderStages(); drawRampChart(); }
+    else if (name === 'station') await station.open();
     else if (name === 'audit') { const p = S.pendingAudit; S.pendingAudit = null; await loadAuditList(p || S.audit.rel); }
     else if (name === 'report') { const p = S.pendingReport; S.pendingReport = null; await loadReportList(p || S.report.rel); }
   } catch (e) {

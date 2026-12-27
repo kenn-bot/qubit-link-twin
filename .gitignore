@@ -24,4 +24,7 @@ Thumbs.db
 outputs/tmp/
 # 可视化操作台（qltwin ui）的运行时产物：每次点一次就重新生成，不入库
 outputs/ui/
+# 原始仪器读数、设备标识和现场配置仅留在本机
+outputs/station/
+station-profile.json
 *.log

@@ -4,8 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qubit-link-twin"
-version = "0.2.0"
-description = "Simulation and closed-loop test bench for a superconducting-qubit control and readout link"
+version = "0.3.0"
+description = "Simulate superconducting-qubit readout, compare S-parameters and diagnose microwave and bias faults"
+keywords = ["s-parameters", "touchstone", "resonator", "superconducting-qubits", "scpi"]
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
@@ -26,6 +27,11 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 qltwin = "qltwin.cli:main"
+
+[project.urls]
+Homepage = "https://kenn-bot.github.io/qubit-link-twin/"
+Repository = "https://github.com/kenn-bot/qubit-link-twin"
+Issues = "https://github.com/kenn-bot/qubit-link-twin/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

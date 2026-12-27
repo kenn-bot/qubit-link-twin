@@ -13,9 +13,10 @@ from __future__ import annotations
 
 import argparse
 import os
-import shutil
+from contextlib import nullcontext
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,12 +56,14 @@ def main(argv: list[str] | None = None) -> int:
         print("[reproduce] 没找到 nominal-*.scpi.jsonl，跳过回放")
         return 1
     trace = traces[-1]
-    replay_out = out / "tmp" / "replay"
-    _run([py, "-m", "qltwin", "replay", "--scenario", "nominal", "--trace", str(trace),
-          "--out", str(replay_out)], env=env)
-    _run([py, "-m", "qltwin", "verify-audit", str(replay_out / "audit")], env=env)
-    if not args.keep_replay:
-        shutil.rmtree(out / "tmp", ignore_errors=True)
+    # Delete only a unique directory we own. 'tmp' can contain imported analyses.
+    location = (nullcontext(out / "tmp" / "replay") if args.keep_replay else
+                TemporaryDirectory(dir=out, prefix="replay-"))
+    with location as directory:
+        replay_out = Path(directory)
+        _run([py, "-m", "qltwin", "replay", "--scenario", "nominal", "--trace", str(trace),
+              "--out", str(replay_out)], env=env)
+        _run([py, "-m", "qltwin", "verify-audit", str(replay_out / "audit")], env=env)
 
     print("\n[reproduce] 完成：")
     print(f"  产物目录      : {out}")

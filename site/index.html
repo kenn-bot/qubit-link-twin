@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src data: 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>QLTwin Lab · Qubit readout diagnostics and local S2P viewer</title>
+<meta name="description" content="Explore microwave readout faults or compare two Touchstone .s2p files in your browser. No upload, hardware or installation required.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%230c192e'/%3E%3Cpath d='M4 19h6l4-11 6 20 4-11h8' stroke='%2347e4ce' stroke-width='2.6' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="logo" href="https://github.com/kenn-bot/qubit-link-twin">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><rect x="0" y="0" width="36" height="36" rx="10" fill="#0c192e"/><path d="M5 19h5l4-11 6 20 4-11h7" stroke="#47e4ce" stroke-linejoin="round" stroke-width="2.5" fill="none"/></svg>
+    QLTwin <small>Lab</small>
+  </a>
+  <nav>
+    <button id="language" aria-label="Switch language / 切换语言">中文</button>
+    <a href="https://github.com/kenn-bot/qubit-link-twin">GitHub ↗</a>
+    <a class="primary" href="https://github.com/kenn-bot/qubit-link-twin/releases/latest"><span data-i="desktop">Windows app</span> ↓</a>
+  </nav>
+</div></header>
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1 data-i="heading">What changed in the readout line?</h1>
+      <p data-i="sub">Compare simulated faults or inspect measured S-parameters. Files stay in this browser.</p>
+    </div>
+    <div class="file-actions">
+      <button class="upload" id="choose">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 13V2m-4 4 4-4 4 4M3 12v5h14v-5"/></svg>
+        <span data-i="open">Open .s2p / CSV</span>
+      </button>
+      <input type="file" id="file" accept=".s2p,.csv" hidden>
+      <a download="QLTwin-example.s2p" href="example.s2p" data-i="example">Get a sample file</a>
+    </div>
+  </div>
+  <div id="error" role="alert" hidden></div>
+  <div class="choices" id="cases" role="group" aria-label="Simulations / 仿真案例"></div>
+  <div id="local" hidden>
+    <b id="filename"></b>
+    <button id="baseline" data-i="baseline">Compare with a reference</button>
+    <button id="reset" data-i="reset">Back to simulations</button>
+  </div>
+  <div class="lab">
+    <section class="plot card">
+      <div class="plot-head">
+        <h2 id="chart-title"></h2>
+        <div id="traces" role="group" aria-label="Plot / 图表">
+          <button data-trace="s21" aria-pressed="true">S21</button>
+          <button data-trace="s11" aria-pressed="false">S11</button>
+        </div>
+      </div>
+      <div class="legend"><span id="sample-label"></span><span id="ref-label"></span></div>
+      <div id="graph" tabindex="0" role="group"></div>
+      <div class="plot-foot">
+        <output id="readout"></output>
+        <button id="csv" data-i="csv">Export CSV ↓</button>
+      </div>
+    </section>
+    <aside class="diagnosis">
+      <div class="verdict" id="verdict"></div>
+      <h2 id="result-title"></h2>
+      <div id="evidence"></div>
+      <div class="suggestion"><b data-i="next">Next check</b><p id="suggestion"></p></div>
+    </aside>
+  </div>
+  <section id="metrics" class="card"></section>
+  <details id="details"><summary data-i="limits">How to read these results</summary>
+    <p id="explanation"></p>
+    <p data-i="support"></p>
+  </details>
+  <noscript>Enable JavaScript for local plotting. 请开启 JavaScript 以在浏览器本地绘图。</noscript>
+</main>
+<footer class="wrap">
+  <span data-i="scope">Offline analysis · No instrument control</span>
+  <div><a id="docs" href="https://github.com/kenn-bot/qubit-link-twin" data-i="guide">Guide</a>
+    <a href="https://github.com/kenn-bot/qubit-link-twin/issues" data-i="feedback">Feedback</a>
+    <a href="https://github.com/kenn-bot/qubit-link-twin/blob/main/LICENSE">MIT</a></div>
+</footer>
+<script src="examples.js"></script>
+<script src="touchstone.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

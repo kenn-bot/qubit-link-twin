@@ -1,19 +1,34 @@
-QLTwin 量子测控台  ·  Windows x64
+QLTwin 量子测控台  ·  Windows x64  ·  0.3.0
 
-1. 解压整个文件夹到本地，例如 D:\Apps\QLTwin，然后双击 QLTwin.exe。
-   请保留同目录 DLL 和 runtime 目录。可以为 EXE 创建桌面快捷方式。
-2. 在「闭环测试台」勾选预防保护，点击「开始闭环测试」。
-   默认仿真在预测功率超限时拒绝下一档。可以查看审计日志和测试报告。
-3. 点击右上角「打开结果文件夹」查看生成的报告和图表。
-   文件保存在当前用户的 %LOCALAPPDATA%\QLTwin\outputs 下。
-   在计算完成后关窗，后台仿真引擎会自动退出。
+开始体验
 
-软件自带计算环境，需要 64 位 Windows 10/11、.NET Framework 4.8 和 Microsoft Edge WebView2 运行时。
-若首次启动失败，可查看 %LOCALAPPDATA%\QLTwin 下的 startup.log 或 engine.log。
-此版本仅用于离线仿真，不会连接真实仪器。高噪声下内部品质因数 Qi 仍有较大不确定性。
+1. 完整解压文件夹，保留 DLL 和 runtime 目录，双击 QLTwin.exe。
+   需要 Windows 10/11 x64、.NET Framework 4.8 和 Microsoft Edge WebView2 运行时。
+2. 打开「联合测控」，在「离线演练」中依次运行「正常链路」与「失配和失谐并存」。
+   对照驻波比和谐振中心，查看排查建议。在「最近记录」中可校验并回放。
+3. 点击「离线对比」或用浏览器打开同目录的 QLTwin-Lab.html。
+   选择一个 .s2p 或台架的 sweep.csv，再添加同类型的参考文件。文件仅在浏览器内处理。
+4. 「闭环测试台」演示的是仿真模型。勾选预防保护可观察功率为何停止增加。
+   高噪声下，内部品质因数 Qi 的估计可能不稳定。
+
+真实仪器（实验性，尚未通过实物验证）
+
+仅适配 E5071C 与 34461A 的指定配置。启动默认演练，连接前请阅读同目录的「真实台架接入.md」。
+单次采集可能产生射频，覆盖万用表读数并读取仪器错误队列。程序不调功率、不切换射频开关，
+也不会在退出、报错或偏置异常时关闭输出。偏置只在扫频前后抽样，不能代替硬件联锁。
+仅限具备独立硬件保护、现场值守、已核准接线与限值的测试台。不得直接用示例阈值操作样品。
+发生超时或触发状态不明时先在仪器面板确认，切勿盲目重试。
+
+本机文件
+
+点击右上角「打开结果文件夹」。仿真输出位于 %LOCALAPPDATA%\QLTwin\outputs\ui，
+联合测控记录在 outputs\station 下。配置写在 %LOCALAPPDATA%\QLTwin\station-profile.json。
+配置和记录可能包含局域网地址、序列号及实验数据。请先脱敏再分享。
+若启动失败，查看 %LOCALAPPDATA%\QLTwin 下的 startup.log 或 engine.log。
 
 许可说明
-QLTwin 项目代码采用 MIT 许可证，见 QLTwin-MIT.txt。
+
+QLTwin 代码采用 MIT 许可证，见 QLTwin-MIT.txt。
 WebView2 的许可和声明见 LICENSE.txt 与 NOTICE.txt。Python 许可见 runtime\LICENSE.txt。
 第三方库许可保留在 runtime\Lib\site-packages 中各包的发行元数据目录内。
 QuTiP 5.4.0 与 scikit-rf 2.3.0 的许可证另附于 licenses 目录。
