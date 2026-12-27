@@ -1,6 +1,6 @@
 # QLTwin · 超导量子比特读出链路诊断
 
-[English](README.en.md) · **[在线体验](https://kenn-bot.github.io/qubit-link-twin/?lang=zh&case=diagnose)** · [下载 Windows 版](https://github.com/kenn-bot/qubit-link-twin/releases/latest/download/QLTwin-Windows-x64.zip) · [下载离线网页](https://github.com/kenn-bot/qubit-link-twin/releases/latest/download/QLTwin-Lab.html)
+[English](README.en.md) · **[Try the demo](https://kenn-bot.github.io/qubit-link-twin/?lang=en&case=diagnose)** · **[在线体验](https://kenn-bot.github.io/qubit-link-twin/?lang=zh&case=diagnose)** · [下载 Windows 版](https://github.com/kenn-bot/qubit-link-twin/releases/latest/download/QLTwin-Windows-x64.zip) · [下载离线网页](https://github.com/kenn-bot/qubit-link-twin/releases/latest/download/QLTwin-Lab.html)
 
 只需一份扫频文件，QLTwin 就能提示先查输入匹配还是传输损耗，列出判断依据和复测建议。文件留在浏览器里，可导出带图的诊断报告。
 

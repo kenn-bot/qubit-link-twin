@@ -89,6 +89,8 @@ def build_gallery():
 def standalone():
     # A single file for local/offline use, without disabling script restrictions.
     html = (SITE/"index.html").read_text(encoding="utf-8")
+    # A local measurement file has no public URL or social preview.
+    html = re.sub(r'^<meta (?:property="og:|name="twitter:)[^>]*>\n', '', html, flags=re.MULTILINE)
     if re.findall(r'<script src="([^"]+)"></script>', html) != list(SCRIPTS):
         raise ValueError("Lab script order or sources changed. Check the offline bundle list.")
     if html.count("script-src 'self'") != 1 or html.count("connect-src 'none'") != 1:
