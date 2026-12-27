@@ -20,3 +20,7 @@
 - GitHub Pages 上线、v0.3.0 Release 和对应 ZIP/HTML 与校验文件上传尚需实际发布并检查链接；不要把旧 v0.2.0 下载当作 v0.3.0。
 - 真实台架尚未进行现场验收，不能把模拟、回放或本机 TCP 替身测试当成实机验证。仅在明确批准的台架上按操作说明完成验收。
 - 接力时先检查 `git status` 与远程 HEAD。保留当前未提交源文件；不要强制推送、覆盖工作区、或重复新增同一批改动。
+
+## 接力分支 CI 验收
+- [55 文件的 v0.3.0 接力提交](https://github.com/kenn-bot/qubit-link-twin/commit/495108e64734d8d9d2748e09c32e084c02b7efe6) 已在 [5 组 CI](https://github.com/kenn-bot/qubit-link-twin/actions/runs/52079348163) 上全部通过：4 组 Python 各 316 项，网页 6 项，离线 HTML 复现及校验一致。
+- 修复英文 README 中缺失的台架说明链接，增加英文安全与验证范围说明；中英文首页明确区分 v0.3.0 源码、待发布安装包与已验证的 CI 离线 HTML。
