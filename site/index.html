@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src data: 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <title>QLTwin Lab · Qubit readout diagnostics and local S2P viewer</title>
-<meta name="description" content="Explore microwave readout faults or compare two Touchstone .s2p files in your browser. No upload, hardware or installation required.">
+<meta name="description" content="Diagnose a microwave readout line from one Touchstone file. Inspect reflection and loss, check design limits, compare a reference and save a local report.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%230c192e'/%3E%3Cpath d='M4 19h6l4-11 6 20 4-11h8' stroke='%2347e4ce' stroke-width='2.6' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -25,8 +25,8 @@
 <main class="wrap">
   <div class="hero">
     <div>
-      <h1 data-i="heading">What changed in the readout line?</h1>
-      <p data-i="sub">Compare simulated faults or inspect measured S-parameters. Files stay in this browser.</p>
+      <h1 data-i="heading">Readout line diagnostics</h1>
+      <p data-i="sub">Open a single sweep to identify likely causes and plan your next check. Files stay in this browser.</p>
     </div>
     <div class="file-actions">
       <button class="upload" id="choose">
@@ -34,16 +34,41 @@
         <span data-i="open">Open .s2p / CSV</span>
       </button>
       <input type="file" id="file" accept=".s2p,.csv" hidden>
-      <a download="QLTwin-example.s2p" href="example.s2p" data-i="example">Get a sample file</a>
+      <button id="try" data-i="try">Try the sample</button>
     </div>
   </div>
   <div id="error" role="alert" hidden></div>
   <div class="choices" id="cases" role="group" aria-label="Simulations / 仿真案例"></div>
   <div id="local" hidden>
-    <b id="filename"></b>
-    <button id="baseline" data-i="baseline">Compare with a reference</button>
+    <div id="source"><span id="kind"></span><b id="filename"></b></div>
+    <button id="design-toggle" aria-expanded="false" aria-controls="design" data-i="design">Design limits</button>
+    <button id="sample-ref" data-i="sampleRef">Use sample reference</button>
+    <button id="baseline" data-i="baseline">Add reference file</button>
+    <button id="remove-ref" data-i="removeRef" hidden>Remove reference</button>
     <button id="reset" data-i="reset">Back to simulations</button>
   </div>
+  <section id="design" class="card" hidden>
+    <p data-i="designHelp"></p>
+    <div class="inputs">
+      <label><span data-i="target"></span><input id="targetMHz" type="number" min="0" step="any" placeholder="7000"></label>
+      <label><span data-i="tolerance"></span><input id="toleranceMHz" type="number" min="0" step="any" placeholder="2"></label>
+      <label><span data-i="maxV"></span><input id="maxVswr" type="number" min="1" step="any" placeholder="1.5"></label>
+      <label><span data-i="maxL"></span><input id="maxLossDB" type="number" min="0" step="any" placeholder="6"></label>
+    </div>
+    <label class="model-option"><input id="model-on" type="checkbox"> <span data-i="model"></span></label>
+    <div id="model-fields" class="inputs" hidden>
+      <label><span data-i="designLoss"></span><input id="designLossDB" type="number" min="0" max="300" step="any" placeholder="3"></label>
+      <label><span data-i="width"></span><input id="widthMHz" type="number" min="0" step="any" placeholder="2.8"></label>
+      <label><span data-i="depth"></span><input id="depthDB" type="number" min="0" max="300" step="any" placeholder="16.48"></label>
+    </div>
+    <div class="design-actions">
+      <button id="apply-design" class="primary" data-i="apply"></button>
+      <button id="preset" data-i="preset"></button>
+      <button id="clear-design" data-i="clearDesign"></button>
+    </div>
+    <p id="design-error" role="alert" hidden></p>
+  </section>
+  <div id="applied" hidden></div>
   <div class="lab">
     <section class="plot card">
       <div class="plot-head">
@@ -53,25 +78,42 @@
           <button data-trace="s11" aria-pressed="false">S11</button>
         </div>
       </div>
-      <div class="legend"><span id="sample-label"></span><span id="ref-label"></span></div>
+      <div class="legend"><span id="sample-label"></span><span id="ref-label"></span><span id="model-label" data-i="modelLabel" hidden></span></div>
       <div id="graph" tabindex="0" role="group"></div>
       <div class="plot-foot">
         <output id="readout"></output>
         <button id="csv" data-i="csv">Export CSV ↓</button>
       </div>
     </section>
-    <aside class="diagnosis">
+    <aside class="diagnosis" aria-live="polite">
       <div class="verdict" id="verdict"></div>
       <h2 id="result-title"></h2>
       <div id="evidence"></div>
       <div class="suggestion"><b data-i="next">Next check</b><p id="suggestion"></p></div>
+      <button id="see-steps" hidden data-i="seeSteps"></button>
     </aside>
   </div>
   <section id="metrics" class="card"></section>
+  <section id="analysis" class="card" hidden>
+    <div class="section-title">
+      <h2 data-i="plan"></h2>
+      <button id="report" class="primary" data-i="report"></button>
+    </div>
+    <div id="power"></div>
+    <ol id="checks"></ol>
+    <div id="boundaries"></div>
+  </section>
   <details id="details"><summary data-i="limits">How to read these results</summary>
     <p id="explanation"></p>
+    <p id="rules"></p>
     <p data-i="support"></p>
   </details>
+  <div id="samples">
+    <b data-i="samples"></b>
+    <a download="01-fault-synthetic.s2p" id="fault-link" data-i="faultLink"></a>
+    <a download="02-reference-synthetic.s2p" id="reference-link" data-i="refLink"></a>
+    <a download="QLTwin-example.s2p" href="example.s2p" data-i="example"></a>
+  </div>
   <noscript>Enable JavaScript for local plotting. 请开启 JavaScript 以在浏览器本地绘图。</noscript>
 </main>
 <footer class="wrap">
@@ -81,7 +123,10 @@
     <a href="https://github.com/kenn-bot/qubit-link-twin/blob/main/LICENSE">MIT</a></div>
 </footer>
 <script src="examples.js"></script>
+<script src="samples.js"></script>
 <script src="touchstone.js"></script>
+<script src="diagnostics.js"></script>
+<script src="assessment.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

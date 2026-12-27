@@ -1,16 +1,16 @@
 # QLTwin · 超导量子比特读出链路诊断
 
-[English](README.en.md) · **[在线体验](https://kenn-bot.github.io/qubit-link-twin/?lang=zh&case=mixed)** · [下载 Windows 版](https://github.com/kenn-bot/qubit-link-twin/releases/latest/download/QLTwin-Windows-x64.zip) · [下载离线网页](https://github.com/kenn-bot/qubit-link-twin/releases/latest/download/QLTwin-Lab.html)
+[English](README.en.md) · **[在线体验](https://kenn-bot.github.io/qubit-link-twin/?lang=zh&case=diagnose)** · [下载 Windows 版](https://github.com/kenn-bot/qubit-link-twin/releases/latest/download/QLTwin-Windows-x64.zip) · [下载离线网页](https://github.com/kenn-bot/qubit-link-twin/releases/latest/download/QLTwin-Lab.html)
 
-读出信号变弱，先查连接、损耗还是谐振频率？QLTwin 把反射、传输和偏置读数放在一起，给出异常依据和下一步排查建议。
+只需一份扫频文件，QLTwin 就能提示先查输入匹配还是传输损耗，列出判断依据和复测建议。文件留在浏览器里，可导出带图的诊断报告。
 
-[![组合故障演示，谐振偏移约 12 MHz，带边驻波比升至 2.13](docs/images/lab-zh.png)](https://kenn-bot.github.io/qubit-link-twin/?lang=zh&case=mixed)
+[![单文件初筛，带边驻波比 2.13，插损 8.01 dB，建议先查输入端](docs/images/lab-zh.png)](https://kenn-bot.github.io/qubit-link-twin/?lang=zh&case=diagnose)
 
 ## 先试一次
 
-- **没有仪器**　打开[组合故障](https://kenn-bot.github.io/qubit-link-twin/?lang=zh&case=mixed)，对照虚线看 S21 凹陷向右移了约 12 MHz。切到 S11，查看为什么还要检查输入端匹配。
-- **已有测量文件**　打开双端口 `.s2p` 或桌面版 `sweep.csv`，添加同类参考文件，叠图对比并导出 CSV。文件只在浏览器本地处理。[合成样例](https://kenn-bot.github.io/qubit-link-twin/example.s2p)
-- **想演练完整流程**　完整解压 Windows 版，双击 `QLTwin.exe`，进入「联合测控」。选择「偏置超限」，看程序为何在扫频前停止，再回放测量记录。
+- **没有正常数据**　直接打开[故障样例](https://kenn-bot.github.io/qubit-link-twin/?lang=zh&case=diagnose)，或拖入双端口 `.s2p` 或桌面版 `sweep.csv`。默认按无源单谐振链路和示例阈值初筛。
+- **想判断频偏**　为样例设置 7 GHz 设计目标，或点「加入正常样例」。凹陷偏高 18 MHz，新增插损约 5 dB，输入反射变化只能解释约 0.6 dB。
+- **想演练联合测控**　解压 Windows 版，双击 `QLTwin.exe`，在「联合测控」中选择「偏置超限」，查看模拟扫频为何被拦截。
 
 桌面版另含微波链路、单比特仿真和模拟闭环测试。支持 Windows 10/11 x64，需要 .NET Framework 4.8 和 WebView2，无需安装 Python。
 

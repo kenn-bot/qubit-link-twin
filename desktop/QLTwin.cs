@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: System.Reflection.AssemblyProduct("QLTwin")]
 [assembly: System.Reflection.AssemblyTitle("QLTwin 量子测控台")]
-[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.4.0.0")]
 
 sealed class Dashboard : Form {
     const string Title = "QLTwin  ·  量子测控台";
@@ -191,7 +191,7 @@ sealed class Dashboard : Form {
                             if (!File.Exists(lab)) throw new FileNotFoundException();
                             Process.Start(new ProcessStartInfo(lab) { UseShellExecute = true });
                         } catch (Exception) {
-                            MessageBox.Show(this, "请完整解压软件包，用浏览器打开同目录的 QLTwin-Lab.html。", "离线文件对比");
+                            MessageBox.Show(this, "请完整解压软件包，用浏览器打开同目录的 QLTwin-Lab.html。", "离线文件诊断");
                         }
                         break;
                     case "\"open-results\"": Process.Start("explorer.exe", "\"" + results + "\""); break;

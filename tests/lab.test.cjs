@@ -1,4 +1,8 @@
 // No browser, external packages, instruments or network needed.
+// Keep the parser, screening and bilingual assessment in one test suite.
+require('../site/samples.js');
+require('./diagnostics.cjs');
+require('./assessment.cjs');
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');

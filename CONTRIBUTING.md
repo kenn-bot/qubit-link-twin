@@ -14,7 +14,7 @@ Try a [built-in case](https://kenn-bot.github.io/qubit-link-twin/?lang=en&case=m
 
 ## 本地验证 · Local checks
 
-网页文件解析可单独用 Node.js 22 测试。Open `site/index.html` in a browser to try the lab. Only Node.js is required for the parser tests.
+用 Node.js 22 验证网页解析、诊断与设计预测。Open `site/index.html` in a browser to try the lab. The lab tests need only Node.js 22.
 
 ```sh
 node --test tests/lab.test.cjs
@@ -28,6 +28,8 @@ python -m pytest
 python -m scripts.check_lab_artifact
 python -m qltwin station --demo mixed --profile configs/station-example.json --out build/demo
 ```
+
+可选的浏览器验收需要 Playwright 和 Microsoft Edge。After the artifact check, run `python -m scripts.check_lab_browser` with Playwright and Edge installed to test the local site and offline HTML.
 
 ## 提交修改 · Pull requests
 
