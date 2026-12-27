@@ -12,10 +12,23 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: System.Reflection.AssemblyProduct("QLTwin")]
 [assembly: System.Reflection.AssemblyTitle("QLTwin 量子测控台")]
-[assembly: System.Reflection.AssemblyVersion("0.4.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.4.1.0")]
 
 sealed class Dashboard : Form {
     const string Title = "QLTwin  ·  量子测控台";
+    const string TitleEn = "QLTwin  ·  Qubit control and readout";
+    bool english;
+    string Local(string zh, string en) { return english ? en : zh; }
+    string LanguagePath { get { return Path.Combine(home, "language.txt"); } }
+    void SetLanguage(bool en, bool remember) {
+        english = en;
+        Text = Local(Title, TitleEn);
+        status.Text = "QLTwin\r\n\r\n" + Local("正在加载离线仿真引擎…", "Loading offline simulator…");
+        if (!remember) return;
+        try { File.WriteAllText(LanguagePath, en ? "en" : "zh-CN"); }
+        catch (IOException) { /* Keep the selection for this session. */ }
+        catch (UnauthorizedAccessException) {}
+    }
     readonly WebView2 view = new WebView2 { Dock = DockStyle.Fill };
     readonly Label status = new Label {
         Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter,
@@ -41,7 +54,7 @@ sealed class Dashboard : Form {
             if (!first) {
                 foreach (var other in Process.GetProcessesByName("QLTwin")) {
                     var h = other.MainWindowHandle;
-                    if (h == IntPtr.Zero || other.MainWindowTitle != Title) continue;
+                    if (h == IntPtr.Zero || (other.MainWindowTitle != Title && other.MainWindowTitle != TitleEn)) continue;
                     if (IsIconic(h)) ShowWindow(h, 9);
                     SetForegroundWindow(h);
                     break;
@@ -69,7 +82,11 @@ sealed class Dashboard : Form {
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QLTwin");
         results = Path.Combine(home, "outputs");
         Directory.CreateDirectory(results);
-        Text = Title;
+        bool en = false;
+        try { en = File.Exists(LanguagePath) && File.ReadAllText(LanguagePath).Trim() == "en"; }
+        catch (IOException) {}
+        catch (UnauthorizedAccessException) {}
+        SetLanguage(en, false);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         var work = Screen.PrimaryScreen.WorkingArea;
@@ -82,12 +99,14 @@ sealed class Dashboard : Form {
         Shown += Start;
         FormClosing += (s, e) => {
             if (stationBusy && !closing && !smoke) {
-                MessageBox.Show(this, "联合测控正在执行。请等待当前操作结束，必要时通过台架硬件停止输出。", Title);
+                MessageBox.Show(this, Local("联合测控正在执行。请等待当前操作结束，必要时通过台架硬件停止输出。",
+                    "An instrument operation is running. Wait for it to finish. Use the bench hardware to stop output if needed."), Text);
                 e.Cancel = true;
                 return;
             }
             if (busy && !smoke && !closing && MessageBox.Show(
-                "仿真还在运行。退出会中断本次计算，可能留下不完整的报告。确定退出吗？", Title,
+                Local("仿真还在运行。退出会中断本次计算，可能留下不完整的报告。确定退出吗？",
+                    "A simulation is running. Closing now will stop it and may leave an incomplete report. Exit?"), Text,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) {
                 e.Cancel = true;
                 return;
@@ -109,7 +128,7 @@ sealed class Dashboard : Form {
         closing = true;
         exitCode = 1;
         File.WriteAllText(Path.Combine(home, "startup.log"), message);
-        if (!smoke) MessageBox.Show(this, message + "\r\n日志目录  " + home, Title,
+        if (!smoke) MessageBox.Show(this, message + Local("\r\n日志目录  ", "\r\nLog folder  ") + home, Text,
                                      MessageBoxButtons.OK, MessageBoxIcon.Error);
         Close();
     }
@@ -134,13 +153,14 @@ sealed class Dashboard : Form {
             };
             engine.BeginErrorReadLine();
             engine.SynchronizingObject = this;
-            engine.Exited += (p, a) => Fail("仿真引擎已停止，请检查 engine.log 和 runtime 文件夹。");
+            engine.Exited += (p, a) => Fail(Local("仿真引擎已停止，请检查 engine.log 和 runtime 文件夹。",
+                "The simulation engine stopped. Check engine.log and the runtime folder."));
             engine.EnableRaisingEvents = true;
             var ready = engine.StandardOutput.ReadLineAsync();
-            if (await Task.WhenAny(ready, Task.Delay(60000)) != ready) throw new TimeoutException("引擎启动超时");
+            if (await Task.WhenAny(ready, Task.Delay(60000)) != ready) throw new TimeoutException(Local("引擎启动超时", "The engine timed out during startup."));
             if (closing) return;
             string[] fields = (await ready ?? "").Split(' ');
-            if (fields.Length != 2 || fields[1].Length != 64) throw new IOException("引擎启动失败，请检查 engine.log。");
+            if (fields.Length != 2 || fields[1].Length != 64) throw new IOException(Local("引擎启动失败，请检查 engine.log。", "Startup failed. Check engine.log."));
             string origin = "http://127.0.0.1:" + int.Parse(fields[0]) + "/";
             var drain = engine.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(home, "WebView"));
@@ -169,9 +189,11 @@ sealed class Dashboard : Form {
                 BeginInvoke(new Action(() => {
                     try {
                         if (!closing && MessageBox.Show(this,
-                            "即将操作真实仪器。万用表 READ? 会覆盖现有读数，网络分析仪可能触发一次射频扫频。\r\n\r\n" +
-                            "请确认仪器身份、接线、功率限制和独立硬件保护均已现场核对。程序不会关闭射频输出。继续吗？",
-                            "确认联合采集", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                            Local("即将操作真实仪器。万用表 READ? 会覆盖现有读数，网络分析仪可能触发一次射频扫频。\r\n\r\n" +
+                                  "请确认仪器身份、接线、功率限制和独立硬件保护均已现场核对。程序不会关闭射频输出。继续吗？",
+                                  "This will operate real instruments. DMM READ? replaces existing readings. The network analyzer may trigger one RF sweep.\r\n\r\n" +
+                                  "Confirm the device identities, wiring, power limits and independent hardware protection on site. This program will not turn off RF output. Continue?"),
+                            Local("确认联合采集", "Confirm acquisition"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                             MessageBoxDefaultButton.Button2) == DialogResult.Yes)
                             a.Request.Headers.SetHeader("X-QLTwin-Operation", fields[1]);
                     } finally { deferral.Complete(); }
@@ -180,6 +202,8 @@ sealed class Dashboard : Form {
             core.WebMessageReceived += (s, a) => {
                 if (!a.Source.StartsWith(origin, StringComparison.Ordinal)) return;
                 switch (a.WebMessageAsJson) {
+                    case "\"lang-en\"": SetLanguage(true, true); break;
+                    case "\"lang-zh-CN\"": SetLanguage(false, true); break;
                     case "\"busy\"": busy = true; break;
                     case "\"idle\"": busy = false; break;
                     case "\"station-busy\"": stationBusy = true; break;
@@ -191,18 +215,25 @@ sealed class Dashboard : Form {
                             if (!File.Exists(lab)) throw new FileNotFoundException();
                             Process.Start(new ProcessStartInfo(lab) { UseShellExecute = true });
                         } catch (Exception) {
-                            MessageBox.Show(this, "请完整解压软件包，用浏览器打开同目录的 QLTwin-Lab.html。", "离线文件诊断");
+                            MessageBox.Show(this, Local("请完整解压软件包，用浏览器打开同目录的 QLTwin-Lab.html。",
+                                "Extract the complete package and open QLTwin-Lab.html in your browser."), Local("离线文件诊断", "Offline diagnostics"));
                         }
                         break;
                     case "\"open-results\"": Process.Start("explorer.exe", "\"" + results + "\""); break;
                 }
             };
+            // Each run has its own loopback port, so browser storage is not stable.
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(english ?
+                "window.QLTwinLocale='en'" : "window.QLTwinLocale='zh-CN'");
             core.Navigate(origin);
             await WaitFor("document.querySelector('#ov-cards .kpi')", "操作台初始化");
             if (closing) return;
             status.Hide();
             view.Focus();
             if (smoke) {
+                await WaitFor(english ? "document.documentElement.lang==='en'" : "document.documentElement.lang==='zh-CN'", "启动语言");
+                await view.ExecuteScriptAsync("document.querySelector('[data-lang=en]').click()");
+                await WaitFor("document.querySelector('#page-title').textContent==='Overview'", "English");
                 await view.ExecuteScriptAsync("location.hash='link'");
                 await WaitFor("document.querySelector('#lk-fig-s21').naturalWidth > 0", "链路仿真");
                 await view.ExecuteScriptAsync("location.hash='qubit'");
@@ -222,12 +253,15 @@ sealed class Dashboard : Form {
                 await WaitFor("!document.querySelector('#st-replay').disabled", "测控记录");
                 await view.ExecuteScriptAsync("document.querySelector('#st-replay').click()");
                 await WaitFor("document.querySelector('#st-result[data-replay=yes]')", "联合采集离线回放");
+                await WaitFor("document.querySelector('#page-title').textContent==='VNA + DMM'", "Station language");
+                await view.ExecuteScriptAsync("document.querySelector('[data-lang=zh-CN]').click()");
+                await WaitFor("document.querySelector('#page-title').textContent==='联合测控' && document.querySelector('#st-result[data-replay=yes]')", "切换简体中文");
                 File.WriteAllText(Path.Combine(home, "verified.txt"), await view.ExecuteScriptAsync("document.querySelector('#lab-banner').innerText"));
             }
             exitCode = 0;
             if (smoke) Close();
         } catch (WebView2RuntimeNotFoundException) {
-            Fail("需要安装 Microsoft Edge WebView2 运行时。");
+            Fail(Local("需要安装 Microsoft Edge WebView2 运行时。", "Install the Microsoft Edge WebView2 Runtime."));
         } catch (Exception ex) { Fail(ex.Message); }
     }
 
@@ -237,6 +271,6 @@ sealed class Dashboard : Form {
             if (closing) return;
             if (await view.ExecuteScriptAsync("Boolean(" + condition + ")") == "true") return;
         }
-        throw new TimeoutException(stage + "超时，请检查 engine.log。");
+        throw new TimeoutException(Local(stage + "超时，请检查 engine.log。", "The operation timed out. Check engine.log."));
     }
 }

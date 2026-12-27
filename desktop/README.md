@@ -1,6 +1,6 @@
 # QLTwin Windows 桌面版
 
-完整解压后双击 `QLTwin.exe`。要对比已有数据，用浏览器打开随包的 `QLTwin-Lab.html` 即可。详见[使用说明](使用说明.txt)和[真实台架接入](../docs/真实台架接入.md)。
+完整解压后双击 `QLTwin.exe`。右上角可以切换「简体中文 / English」，偏好保存在 `%LOCALAPPDATA%\QLTwin\language.txt`。切换不会重启测量或改写报告。随包的 `QLTwin-Lab.html` 使用独立的语言开关。详见[使用说明](使用说明.txt)和[真实台架接入](../docs/真实台架接入.md)。
 
 仿真结果位于 `%LOCALAPPDATA%\QLTwin\outputs\ui`，联合测控记录位于 `%LOCALAPPDATA%\QLTwin\outputs\station`。日志和手动保存的台架配置位于 `%LOCALAPPDATA%\QLTwin`。请勿公开包含设备标识或内部地址的文件。
 

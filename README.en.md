@@ -10,9 +10,9 @@ Open one sweep to see whether to check input matching or transmission loss first
 
 - **Start with one sweep.** Open the [synthetic fault](https://kenn-bot.github.io/qubit-link-twin/?lang=en&case=diagnose) or drop a two-port `.s2p` or station `sweep.csv`. Screening assumes a passive single-notch path and uses example thresholds.
 - **Check for detuning.** Give the sample a 7 GHz design target or click **Use sample reference**. The dip is 18 MHz high. Input reflection explains only about 0.6 dB of the extra 5 dB of loss.
-- **Rehearse a run.** Extract the Windows ZIP and launch `QLTwin.exe`. Open 联合测控 and select 偏置超限 to see a bias check block a simulated sweep.
+- **Rehearse a run.** Extract the Windows ZIP and launch `QLTwin.exe`. Select **English** at the top right. Open **VNA + DMM** and run **Bias out of range** to see a bias check block a simulated sweep.
 
-The bilingual browser lab works without installation. The Chinese desktop app also simulates microwave chains, single-qubit experiments and a closed-loop test bench. It requires Windows 10/11 x64, .NET Framework 4.8 and WebView2.
+The browser lab works without installation. The bilingual desktop app remembers your language and keeps saved reports in their original language. It also simulates microwave chains, single-qubit experiments and a closed-loop test bench. It requires Windows 10/11 x64, .NET Framework 4.8 and WebView2.
 
 > **Experimental hardware support.** The E5071C and 34461A adapters have been tested with simulated instruments only. A single sweep can emit RF and replace DMM readings. Bias is sampled before and after the sweep. The app cannot shut down RF. Read the [bench guide](docs/bench.en.md) first.
 

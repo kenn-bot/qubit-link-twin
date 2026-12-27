@@ -224,6 +224,11 @@ def test_http_static_and_overview(live):
     assert st == 200 and "text/html" in ct and b"QLTwin" in html and "闭环测试台".encode() in html
     assert b"chain-strip" in html and b"lab-cond" in html and b"lk-roconn" in html and b"qb-nbar" in html and b"lk-vswr-note" in html
     assert b"page-sub" not in html and b"qb-effect" not in html and b"lk-effect" not in html
+    assert b'data-lang="zh-CN"' in html and b'data-lang="en"' in html
+    for script in ("language.js", "shell-en.js", "console-en.js", "station-en.js"):
+        assert f'src="/{script}"'.encode() in html
+        code, mime, data = _get(base, "/" + script)
+        assert code == 200 and "javascript" in mime and b"QLLanguage" in data
     st, ct, js = _get(base, "/app.js")
     assert "javascript" in ct and b"startLab" in js and b"setBench" in js
     st, ct, css = _get(base, "/style.css")

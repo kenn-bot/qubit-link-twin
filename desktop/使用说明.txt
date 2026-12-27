@@ -1,4 +1,21 @@
-QLTwin 量子测控台  ·  Windows x64  ·  0.4.0
+QLTwin 量子测控台  ·  Windows x64  ·  0.4.1
+
+点击软件右上角「简体中文 / English」切换界面语言，下次启动会沿用选择。
+原始报告和日志保留生成时的内容。离线诊断网页有独立的语言开关。
+
+English
+
+Extract the entire ZIP and launch QLTwin.exe on Windows 10 or 11 x64 with
+.NET Framework 4.8 and WebView2. Select English at the upper right.
+The app remembers your choice. Saved reports and logs retain their original text.
+Start with VNA + DMM → Offline demo, or open QLTwin-Lab.html in a browser.
+The offline lab has its own language switch. Files are processed locally.
+
+Hardware adapters are experimental and have only been tested in simulation.
+An acquisition can emit RF and replace DMM readings. The application does not
+turn off RF output. Bias is sampled only before and after the sweep. Use approved
+limits and independent protection. Read the bench guide before using instruments.
+https://github.com/kenn-bot/qubit-link-twin/blob/main/docs/bench.en.md
 
 开始体验
 

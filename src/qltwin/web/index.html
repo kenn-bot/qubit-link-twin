@@ -34,6 +34,12 @@
   <main class="main">
     <header class="topbar">
       <h1 id="page-title">总览</h1>
+      <div class="top-actions">
+        <div id="languages" role="group" aria-label="语言 / Language" translate="no">
+          <button type="button" lang="zh-CN" data-lang="zh-CN" aria-pressed="true">简体中文</button>
+          <button type="button" lang="en" data-lang="en" aria-pressed="false">English</button>
+        </div>
+      </div>
     </header>
 
     <!-- ================= 总览 ================= -->
@@ -292,7 +298,8 @@
           <span class="hint" id="rp-hint"></span>
         </div>
       </div>
-      <article class="card md" id="rp-body"><p class="empty">加载中…</p></article>
+      <div class="hint original-note" lang="en" translate="no">Saved reports are shown in their original language.</div>
+      <article class="card md" id="rp-body" lang="zh-CN"><p class="empty">加载中…</p></article>
     </section>
     <section class="page" id="page-station" hidden>
       <div class="st-toolbar">
@@ -355,6 +362,10 @@
   </main>
 </div>
 <div class="toast" id="toast"></div>
+<script src="/language.js"></script>
+<script src="/shell-en.js"></script>
+<script src="/console-en.js"></script>
+<script src="/station-en.js"></script>
 <script src="/app.js"></script>
 <script src="/station.js"></script>
 </body>

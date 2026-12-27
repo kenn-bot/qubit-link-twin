@@ -940,7 +940,8 @@ class _Handler(BaseHTTPRequestHandler):
         qs = parse_qs(u.query)
         if path in ("/", "/index.html"):
             return self._send((WEB_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
-        if path in ("/app.js", "/style.css", "/station.js", "/station.css"):
+        if path in ("/app.js", "/style.css", "/station.js", "/station.css",
+                    "/language.js", "/shell-en.js", "/console-en.js", "/station-en.js"):
             name = path[1:]
             ctype = "application/javascript; charset=utf-8" if name.endswith(".js") else "text/css; charset=utf-8"
             return self._send((WEB_DIR / name).read_bytes(), ctype)

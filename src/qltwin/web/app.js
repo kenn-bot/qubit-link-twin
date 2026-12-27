@@ -58,15 +58,19 @@ function toast(msg, type = 'bad') {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { t.className = 'toast'; }, 4200);
 }
+const buttonContents = new WeakMap();
 function spinBtn(btn, on, label) {
   if (!btn) return;
   if (on) {
-    if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
+    if (!buttonContents.has(btn)) buttonContents.set(btn, Array.from(btn.childNodes));
     btn.disabled = true;
     btn.innerHTML = `<span class="spinner"></span>${esc(label || '计算中…')}`;
   } else {
     btn.disabled = false;
-    if (btn.dataset.label) { btn.innerHTML = btn.dataset.label; }
+    if (buttonContents.has(btn)) {
+      btn.replaceChildren(...buttonContents.get(btn));
+      buttonContents.delete(btn);
+    }
   }
   const running = document.querySelector('#lk-run:disabled, #qb-run:disabled, #lab-run:disabled');
   window.chrome?.webview?.postMessage(running ? 'busy' : 'idle');
@@ -971,7 +975,7 @@ function bindGlobal() {
     folder.className = 'btn btn-sm';
     folder.textContent = '打开结果文件夹';
     folder.addEventListener('click', () => window.chrome.webview.postMessage('open-results'));
-    $('.topbar').appendChild(folder);
+    $('.top-actions').prepend(folder);
   }
   $$('input[type="range"][data-out]').forEach((r) => r.addEventListener('input', () => {
     const out = $('#' + r.dataset.out);

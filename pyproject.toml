@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qubit-link-twin"
-version = "0.4.0"
+version = "0.4.1"
 description = "Simulate superconducting-qubit readout, compare S-parameters and diagnose microwave and bias faults"
 keywords = ["s-parameters", "touchstone", "resonator", "superconducting-qubits", "scpi"]
 readme = "README.md"
