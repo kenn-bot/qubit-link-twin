@@ -7,7 +7,7 @@
 - Keysight / Agilent E5071C: S11 input reflection and S21 forward transmission on channel 1.
 - Keysight / Agilent 34461A: DC voltage at an external bias monitor.
 - Offline simulation and saved-run replay do not connect to instruments. Cached readings do not trigger a sweep and their original settings and sampling times may be unknown.
-- A synchronized single acquisition can emit RF and replace the multimeter's readings; reading the instrument error queue consumes its entries. Use this mode only after the responsible bench operator has approved the physical setup and active acquisition.
+- A single acquisition reads the meter before and after the sweep. It can emit RF, replace stored meter readings and consume entries in the instrument error queue. Use this mode only after the responsible bench operator has approved the physical setup and active acquisition.
 
 ## Safety and interpretation
 

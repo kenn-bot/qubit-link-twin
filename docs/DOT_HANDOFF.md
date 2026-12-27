@@ -2,6 +2,10 @@
 
 本记录用于接续 v0.3.0 开发；如后续的 CI、发布或验证有变化，以 GitHub 实际状态为准。
 
+## 已完成发布 · 2026-12-27
+
+[主分支检查](https://github.com/kenn-bot/qubit-link-twin/actions/runs/52079781157)与[版本标签检查](https://github.com/kenn-bot/qubit-link-twin/actions/runs/52087905971)均已通过。[v0.3.0 正式版](https://github.com/kenn-bot/qubit-link-twin/releases/tag/v0.3.0)来自 `d90d434`，Windows ZIP 和离线 HTML 的 GitHub 文件摘要与下文一致。[双语演示](https://kenn-bot.github.io/qubit-link-twin/)已上线并设为仓库主页。以下保留交接时的记录。实物验证仍待现场完成。
+
 ## 本轮接续
 - 保留之前 Codex 已完成但未提交的台架联动、S 参数文件分析、双语网页和 Windows 打包改动；未连接真实仪器。
 - 保留 GitHub 已有的 Node 24 CI 升级（checkout v5、setup-python v6、upload-artifact v6），并把新增网页测试的 setup-node 升到 v5。
@@ -15,7 +19,7 @@
 - ZIP 内 41 个 Python 包源文件与工作区逐字节一致，内置离线网页一致；完整解压后运行 `QLTwin.exe --smoke-test` 退出码 0。
 - 离线 HTML 校验值：`588baf66516064fdc0ec80a98c00dd1c9410694e4ca87a89c550df319324ba93`。
 
-## 待办与边界
+## 交接时的待办与边界
 - GitHub Actions 的 4 组 Python 复现与网页任务须在新提交上全部验收后合入 main。
 - GitHub Pages 上线、v0.3.0 Release 和对应 ZIP/HTML 与校验文件上传尚需实际发布并检查链接；不要把旧 v0.2.0 下载当作 v0.3.0。
 - 真实台架尚未进行现场验收，不能把模拟、回放或本机 TCP 替身测试当成实机验证。仅在明确批准的台架上按操作说明完成验收。
